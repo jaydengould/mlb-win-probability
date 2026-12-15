@@ -18,7 +18,10 @@ check — its prefix-rename loop carries whatever exists.
 `fetch_stats(game_date)` ignores the date: it always returns season-to-date
 stats as of when it runs. For stats as of a past date, the MLB API
 `teams_stats` with `stats="byDateRange"` works and includes games on
-`endDate`, so use `endDate` = game date minus 1 day.
+`endDate`, so use `endDate` = game date minus 1 day. It still leaks on suspended
+games: the whole game is filed under its original date (TOR@BOS 2024-06-26 was
+finished 2024-08-26). `analysis/asof_stats.py` avoids this by summing per-team
+game logs and counting each game from the day it was finished.
 
 `_build_mlb_api` reads innings with `float(inningsPitched)`, so "149.2"
 (149 and 2/3) becomes 149.2. Small effect on `fip_computed`.
