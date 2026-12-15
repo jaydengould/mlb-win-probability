@@ -299,3 +299,56 @@ been compared with results or with the market.
 - **Cost.** April and May drop out of this one test, and the June blend is fit on
   about six weeks of games.
 - **Unchanged.** Step 7 still fits on all of 2025 and scores 2026 once.
+
+## Amendment 4 (2026-12-15): overfitting as cause (e), and arm L
+
+**Written after seeing the 2025 results** (`analysis/results_2025.json`), unlike
+Amendments 1 to 3. Everything here about cause (e) is exploratory. The results
+for (a) to (d) stand as reported and their rules don't change.
+
+**Reason.** No arm beat a constant home-win rate on 2025 log loss, including C,
+which has every known data bug fixed. To check for broken inputs, a plain logistic
+regression was fit once on arm C's training data, with one setting and no search.
+On the same 2025 games it had log loss 0.681 and calibration slope 0.87, against
+0.695 and 0.22 for C. So the inputs carry signal that the XGBoost model loses.
+
+**Change 1: a fifth cause.** **(e) Overfitting.** v1's XGBoost settings are too
+flexible for a signal this weak, so the model learns noise.
+
+**Change 2: arm L.** Same training rows and inputs as C. Blanks are filled with
+the training median, inputs are standardized, and the model is scikit-learn
+logistic regression with `C=0.01`. No separate calibration step. These are the
+settings already tried and they are now fixed. L compared with C changes only the
+model.
+
+**Change 3: how (e) is tested.** 2025 suggested (e), so it can't confirm it.
+
+- **Test 1, before 2026 is scored.** Walk forward through earlier seasons: train on
+  2019 and 2021 and score 2022, add 2022 and score 2023, add 2023 and score 2024.
+  L and C have not been compared on these seasons.
+- **Test 2.** The single 2026 scoring.
+- **Supported** if, in both tests, L has lower log loss than C and a calibration
+  slope closer to 1, with intervals that exclude zero. Test 1 pools its three
+  seasons. If only one test passes, (e) is reported as suggestive.
+
+**Change 4: step 7.** The headline blend still uses arm B. Blends with C and with L
+are secondary results. L was chosen after seeing 2025 and its blend weights are
+fit on 2025, so its 2026 result is the one that counts.
+
+**Change 5: what "locked" means for 2026.** The plan didn't say whether arms are
+retrained before 2026 is scored. They are not. Every arm stays trained on 2019 and
+2021 to 2024, so the model scored on 2026 is the same one its blend was fit for.
+
+**Change 6: the arm A check.** The plan says arm A on 2026 "should look like the
+live record" but gives no rule. Rule: over the live record's dates (2026-05-19 to
+2026-09-27), the 95% interval of arm A's flagged-set overconfidence must overlap
+the live record's, which is 0.19 to 0.27 (`models/live_grading.json`, gap plus or
+minus 1.96 standard errors). If it doesn't, the results for (a) to (d) are not
+presented as explaining the live failure. Some difference is expected: live used
+the best sportsbook line, and its model also trained on 2025 and early 2026.
+
+**Change 7: 2027.** The original rule, based on the arm B blend, is applied and
+reported as written. Separately, if on 2026 the interval for L's blend weight
+excludes zero and L's blend beats the market alone on log loss, with an interval
+that excludes zero, L is locked and run alongside v1 in 2027. Because L was found
+after the fact, 2027 would be its first clean test.
