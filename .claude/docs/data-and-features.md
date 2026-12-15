@@ -15,6 +15,21 @@ which (`"fangraphs"` / `"mlb_api"`) and is dropped before modeling.
 Guard source-specific columns with `col in df.columns`. `features.py` doesn't
 check — its prefix-rename loop carries whatever exists.
 
+`fetch_stats(game_date)` ignores the date: it always returns season-to-date
+stats as of when it runs. For stats as of a past date, the MLB API
+`teams_stats` with `stats="byDateRange"` works and includes games on
+`endDate`, so use `endDate` = game date minus 1 day.
+
+`_build_mlb_api` reads innings with `float(inningsPitched)`, so "149.2"
+(149 and 2/3) becomes 149.2. Small effect on `fip_computed`.
+
+## Historical game files miss rain-shortened games
+
+`historical_ingestion` keeps only `status == "Final"`, so official games
+ended early ("Completed Early", e.g. NYY 2025-04-11) are not in
+`historical_*.csv`. The MLB API counts them. Don't count games from these CSVs
+when checking API stats.
+
 ## Team name / abbreviation mapping
 
 - `stats_ingestion.ODDS_NAME_TO_ABBR` — Odds API full names → abbr (inference).
