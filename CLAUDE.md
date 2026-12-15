@@ -4,7 +4,8 @@ Portfolio project: calibrated XGBoost (isotonic) home-win probability for MLB,
 daily GitHub Actions pipeline, committed prediction history in `outputs/`,
 dashboard at `docs/index.html` (GitHub Pages). The pipeline flags games where
 model prob diverges from the posted moneyline. The hypothesis that those flags
-are +EV was **tested and rejected** — the README says so and must keep saying so.
+are +EV was **tested and rejected**, and no model version adds anything detectable to
+the Kalshi price (`analysis/`). The README says so and must keep saying so.
 
 ## Commands
 
@@ -20,18 +21,22 @@ python -m mlb_win_probability.generate_site        # rebuild docs/index.html
 
 1. **Cite files, never prose.** Every number in README/docs must come from
    `models/temporal_eval_{2025,2026}.json`, `models/live_grading.json`,
-   `models/metrics_*.json`, or `data/processed/training_2019-2026.csv`. Don't
+   `models/metrics_*.json`, `analysis/results_*.json`, or
+   `data/processed/training_2019-2026.csv`. Don't
    hard-code numbers into CLAUDE.md or `.claude/docs/` — they go stale daily.
-2. **No market baseline exists.** Never claim the market is efficient or that
-   vig was the binding constraint. That's a gap in the evaluation, not a finding.
-3. **Team-stat look-ahead** inflates every holdout metric (training uses
-   end-of-season team stats). Holdout numbers are an upper bound, not skill.
+2. **The market baseline is Kalshi, in `analysis/` only.** The finding is that these
+   models add nothing detectable to it. Never claim the market is efficient or that
+   vig was the binding constraint. The live record still has no de-vigged price.
+3. **Team-stat look-ahead** inflates every `models/temporal_eval_*.json` metric
+   (end-of-season team stats). On as-of-date stats v1 loses to a constant
+   (`analysis/results_2025.json`, arm A).
 4. **Name defects precisely:** "random-split temporal leakage" (`metrics_*.json`)
    vs "team-stat look-ahead" (all holdouts). Never write "leakage" unqualified.
 5. **Synthetic-market ROI** (−110/−110 uninformed counterparty) is a sanity
    check only. Quote it with that label or drop it.
-6. **Live ROI is not significant** (~1.4 SE); the selected-subset calibration
-   failure is. Don't call the ROI a demonstrated loss.
+6. **Live ROI is weak evidence at most** (about 2 day-clustered SE; read
+   `roi_se_day_clustered` in `models/live_grading.json`). The selected-subset
+   calibration failure is decisive. Don't call the ROI a demonstrated loss.
 
 Full reasoning, mechanisms (a)/(b), artifact table → `.claude/docs/evaluation.md`.
 
@@ -77,7 +82,8 @@ Full reasoning, mechanisms (a)/(b), artifact table → `.claude/docs/evaluation.
 |---|---|
 | Evaluation detail, defect mechanisms, regen commands | `.claude/docs/evaluation.md` |
 | Stats schemas by source, team-name maps, training join flow, cached vs committed data, workflows | `.claude/docs/data-and-features.md` |
-| Prioritized next work (time-matched team stats is #1) | `.claude/docs/roadmap.md` |
+| Prioritized next work | `.claude/docs/roadmap.md` |
+| Model-vs-market rules and amendments. 2026 is scored once: never rerun or retune on it | `analysis/PLAN.md` |
 | Old design specs / plans (historical, may be stale) | `docs/superpowers/` |
 
 ## Maintaining these docs

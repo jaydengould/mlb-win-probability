@@ -1,0 +1,254 @@
+{
+ "pooled": {
+  "n_games": 6803,
+  "constant.log_loss": {
+   "est": 0.6919,
+   "lo": 0.6903,
+   "hi": 0.6934
+  },
+  "C.log_loss": {
+   "est": 0.6975,
+   "lo": 0.6922,
+   "hi": 0.7028
+  },
+  "C.slope": {
+   "est": 0.3001,
+   "lo": 0.1672,
+   "hi": 0.4521
+  },
+  "C.brier": {
+   "est": 0.2504,
+   "lo": 0.2483,
+   "hi": 0.2525
+  },
+  "C.log_loss_vs_constant": {
+   "est": 0.0056,
+   "lo": 0.0005,
+   "hi": 0.011
+  },
+  "L.log_loss": {
+   "est": 0.6805,
+   "lo": 0.676,
+   "hi": 0.6851
+  },
+  "L.slope": {
+   "est": 0.8818,
+   "lo": 0.7269,
+   "hi": 1.0359
+  },
+  "L.brier": {
+   "est": 0.2435,
+   "lo": 0.2415,
+   "hi": 0.2457
+  },
+  "L.log_loss_vs_constant": {
+   "est": -0.0114,
+   "lo": -0.0155,
+   "hi": -0.0071
+  },
+  "C_to_L.log_loss_gain": {
+   "est": 0.017,
+   "lo": 0.0111,
+   "hi": 0.0232
+  },
+  "C_to_L.log_loss_loose_gain": {
+   "est": 0.0201,
+   "lo": 0.0128,
+   "hi": 0.0277
+  },
+  "C_to_L.slope_closer_to_1": {
+   "est": 0.5816,
+   "lo": 0.3897,
+   "hi": 0.7476
+  }
+ },
+ "2022": {
+  "n_games": 2268,
+  "constant.log_loss": {
+   "est": 0.691,
+   "lo": 0.6882,
+   "hi": 0.694
+  },
+  "C.log_loss": {
+   "est": 0.7009,
+   "lo": 0.6897,
+   "hi": 0.7129
+  },
+  "C.slope": {
+   "est": 0.2922,
+   "lo": 0.1229,
+   "hi": 0.4928
+  },
+  "C.brier": {
+   "est": 0.2505,
+   "lo": 0.2461,
+   "hi": 0.2548
+  },
+  "C.log_loss_vs_constant": {
+   "est": 0.0098,
+   "lo": -0.0018,
+   "hi": 0.0219
+  },
+  "L.log_loss": {
+   "est": 0.6775,
+   "lo": 0.6684,
+   "hi": 0.6865
+  },
+  "L.slope": {
+   "est": 0.9267,
+   "lo": 0.6475,
+   "hi": 1.2394
+  },
+  "L.brier": {
+   "est": 0.242,
+   "lo": 0.2377,
+   "hi": 0.2463
+  },
+  "L.log_loss_vs_constant": {
+   "est": -0.0135,
+   "lo": -0.022,
+   "hi": -0.0051
+  },
+  "C_to_L.log_loss_gain": {
+   "est": 0.0234,
+   "lo": 0.0099,
+   "hi": 0.0372
+  },
+  "C_to_L.log_loss_loose_gain": {
+   "est": 0.0294,
+   "lo": 0.0133,
+   "hi": 0.0468
+  },
+  "C_to_L.slope_closer_to_1": {
+   "est": 0.6346,
+   "lo": 0.2939,
+   "hi": 0.8003
+  }
+ },
+ "2023": {
+  "n_games": 2268,
+  "constant.log_loss": {
+   "est": 0.6925,
+   "lo": 0.6897,
+   "hi": 0.6954
+  },
+  "C.log_loss": {
+   "est": 0.6965,
+   "lo": 0.6892,
+   "hi": 0.7039
+  },
+  "C.slope": {
+   "est": 0.3255,
+   "lo": 0.0382,
+   "hi": 0.6091
+  },
+  "C.brier": {
+   "est": 0.2514,
+   "lo": 0.2479,
+   "hi": 0.255
+  },
+  "C.log_loss_vs_constant": {
+   "est": 0.004,
+   "lo": -0.003,
+   "hi": 0.0112
+  },
+  "L.log_loss": {
+   "est": 0.6817,
+   "lo": 0.6741,
+   "hi": 0.689
+  },
+  "L.slope": {
+   "est": 0.8211,
+   "lo": 0.6126,
+   "hi": 1.0527
+  },
+  "L.brier": {
+   "est": 0.2443,
+   "lo": 0.2407,
+   "hi": 0.2478
+  },
+  "L.log_loss_vs_constant": {
+   "est": -0.0108,
+   "lo": -0.0179,
+   "hi": -0.0038
+  },
+  "C_to_L.log_loss_gain": {
+   "est": 0.0147,
+   "lo": 0.0071,
+   "hi": 0.0228
+  },
+  "C_to_L.log_loss_loose_gain": {
+   "est": 0.0147,
+   "lo": 0.0071,
+   "hi": 0.0228
+  },
+  "C_to_L.slope_closer_to_1": {
+   "est": 0.4956,
+   "lo": 0.2036,
+   "hi": 0.7769
+  }
+ },
+ "2024": {
+  "n_games": 2267,
+  "constant.log_loss": {
+   "est": 0.6921,
+   "lo": 0.6898,
+   "hi": 0.6943
+  },
+  "C.log_loss": {
+   "est": 0.6951,
+   "lo": 0.6883,
+   "hi": 0.7025
+  },
+  "C.slope": {
+   "est": 0.2901,
+   "lo": 0.0316,
+   "hi": 0.7214
+  },
+  "C.brier": {
+   "est": 0.2492,
+   "lo": 0.2468,
+   "hi": 0.2517
+  },
+  "C.log_loss_vs_constant": {
+   "est": 0.003,
+   "lo": -0.0033,
+   "hi": 0.0099
+  },
+  "L.log_loss": {
+   "est": 0.6822,
+   "lo": 0.6751,
+   "hi": 0.6895
+  },
+  "L.slope": {
+   "est": 0.9131,
+   "lo": 0.6131,
+   "hi": 1.2397
+  },
+  "L.brier": {
+   "est": 0.2444,
+   "lo": 0.241,
+   "hi": 0.2478
+  },
+  "L.log_loss_vs_constant": {
+   "est": -0.01,
+   "lo": -0.0168,
+   "hi": -0.0031
+  },
+  "C_to_L.log_loss_gain": {
+   "est": 0.0129,
+   "lo": 0.0048,
+   "hi": 0.0217
+  },
+  "C_to_L.log_loss_loose_gain": {
+   "est": 0.016,
+   "lo": 0.0056,
+   "hi": 0.028
+  },
+  "C_to_L.slope_closer_to_1": {
+   "est": 0.6229,
+   "lo": 0.1276,
+   "hi": 0.8757
+  }
+ }
+}

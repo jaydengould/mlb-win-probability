@@ -18,9 +18,25 @@ from mlb_win_probability.backtest import compute_summary, grade_live_edges
 OUT_PATH = config.MODELS_DIR / "live_grading.json"
 
 
+def _day_clustered_se(x: pd.Series, days: pd.Series) -> float | None:
+    """Standard error of mean(x), treating bets on the same day as one cluster.
+
+    Same formula as statsmodels OLS(x, const) with cov_type="cluster":
+    sqrt(G/(G-1) * sum over days of (sum of residuals that day)^2) / n.
+    """
+    g = days.nunique()
+    if g < 2:
+        return None
+    resid = x - x.mean()
+    meat = (resid.groupby(days.values).sum() ** 2).sum()
+    return round(float((g / (g - 1) * meat) ** 0.5 / len(x)), 4)
+
+
 def _summarize(bets: pd.DataFrame) -> dict:
     """Summary block for one slice of graded bets."""
     s = compute_summary(bets)
+    ret = bets["pnl"] / 100.0  # per-unit return; grade_live_edges uses unit=100
+    miss = bets["won"].astype(float) - bets["model_prob"]
     return {
         "n_bets": s["n_bets"],
         "date_range": (
@@ -38,6 +54,16 @@ def _summarize(bets: pd.DataFrame) -> dict:
         # Same quantity as win_rate, named for the calibration comparison it
         # anchors: mean predicted probability vs. the rate actually realized.
         "realized_win_rate": s["win_rate"],
+        # Bets on the same day share news, weather and line moves, so they are
+        # not independent. Cluster by day; the day count is the effective n.
+        "n_days": int(bets["game_date"].nunique()),
+        "roi_se_day_clustered": (
+            _day_clustered_se(ret, bets["game_date"]) if not bets.empty else None
+        ),
+        "calibration_gap": round(float(miss.mean()), 4) if not bets.empty else None,
+        "calibration_gap_se_day_clustered": (
+            _day_clustered_se(miss, bets["game_date"]) if not bets.empty else None
+        ),
     }
 
 

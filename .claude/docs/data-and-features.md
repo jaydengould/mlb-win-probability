@@ -15,6 +15,35 @@ which (`"fangraphs"` / `"mlb_api"`) and is dropped before modeling.
 Guard source-specific columns with `col in df.columns`. `features.py` doesn't
 check — its prefix-rename loop carries whatever exists.
 
+`fetch_stats(game_date)` ignores the date: it always returns season-to-date
+stats as of when it runs. For stats as of a past date, the MLB API
+`teams_stats` with `stats="byDateRange"` works and includes games on
+`endDate`, so use `endDate` = game date minus 1 day. It still leaks on suspended
+games: the whole game is filed under its original date (TOR@BOS 2024-06-26 was
+finished 2024-08-26). `analysis/asof_stats.py` avoids this by summing per-team
+game logs and counting each game from the day it was finished.
+
+`_build_mlb_api` reads innings with `float(inningsPitched)`, so "149.2"
+(149 and 2/3) becomes 149.2. Small effect on `fip_computed`.
+
+## Known v1 data bugs (kept on purpose, see `analysis/PLAN.md`)
+
+- Arizona games are dropped in training and live: API stats say "AZ", the name
+  maps say "ARI", and the join is inner.
+- `historical_2023/2024/2025.csv` have no starter names, so those training
+  seasons have no pitcher stats.
+- Doubleheaders become 8 training rows per pair (rolling stats join on team and
+  date), and suspended games appear twice in `historical_*.csv`.
+- The MLB API `schedule` endpoint ignores `gameType`: filter on each game's own
+  `gameType`.
+
+## Historical game files miss rain-shortened games
+
+`historical_ingestion` keeps only `status == "Final"`, so official games
+ended early ("Completed Early", e.g. NYY 2025-04-11) are not in
+`historical_*.csv`. The MLB API counts them. Don't count games from these CSVs
+when checking API stats.
+
 ## Team name / abbreviation mapping
 
 - `stats_ingestion.ODDS_NAME_TO_ABBR` — Odds API full names → abbr (inference).

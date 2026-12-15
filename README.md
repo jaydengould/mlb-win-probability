@@ -4,242 +4,201 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-A calibrated game-level win probability model for MLB, with a daily automated
-pipeline and a published prediction history.
+**I built a model to find MLB games the betting market had mispriced. It lost, so
+I worked out why.**
 
-The model is an XGBoost classifier over team, rolling-form, and starting-pitcher
-features, post-hoc calibrated with isotonic regression. A GitHub Actions
-workflow retrains, scores each morning's slate, and commits the predictions to
-`outputs/` — 106 dated CSVs covering 2026-05-19 through 2026-09-04 at the time of
-writing, of which the graded record below ends 2026-09-02 (the results cache
-`data/raw/historical_2026.csv`, refreshed by the same workflow, currently ends
-2026-09-02, so the predictions published for 2026-09-03 and 2026-09-04 have no
-final scores to grade against yet). Every prediction in that directory was
-published before the games were played, which is what makes the live record
-gradeable at all.
+- **It failed live.** Over the 2026 season, the model gave its 569 graded picks a
+  67.5% chance of winning on average. They won 44.3%.
+- **It adds nothing detectable to the market price.** On 2,216 games in 2026, no
+  blend of the Kalshi price with any version of the model beat the Kalshi price
+  alone.
+- **There was no single cause.** The model had little real skill to begin with, and
+  several data bugs made it worse. The tests I set in advance didn't pin the failure
+  on any one of them.
 
-Evaluation is a temporal holdout: train on 2019–2024, score the full 2025 season
-blind. Section [Evaluation](#evaluation) reports what that showed, including the
-parts that did not work.
+![Improvement in log loss over a constant guess, 2026. Kalshi price alone +13.8, Kalshi blended with the simple model +13.2, simple model +5.6, original model with known data problems fixed +2.9, original model recreated -27.5 (all x 1,000).](analysis/main_chart.png)
+
+*Drawn by [analysis/main_chart.py](analysis/main_chart.py). The blend shown is the
+best of the three tested.*
+
+The pipeline still runs every day and commits its predictions to `outputs/` before
+the games are played. **[Live dashboard](https://jaydengould.github.io/mlb-win-probability/)**
+
+## Model against market
+
+Every forecast below is scored on the same 2,216 games from 2026. The models were
+trained on 2019 and 2021 to 2024, and the blends were fit on 2025. Lower log loss is
+better.
+
+| Forecast | Log loss |
+|---|---|
+| Same home-win chance for every game | 0.6916 |
+| Headline model (B: original recipe, team stats fixed) | 0.6999 |
+| Logistic regression (L) | 0.6860 |
+| **Kalshi price alone** | **0.6777** |
+| Kalshi blended with B | 0.6794 |
+| Kalshi blended with L | 0.6784 |
+
+The headline blend gave the model a weight of −0.18, with a 95% interval from −0.36
+to 0.01. That interval includes zero, and so does the one for every other model I
+blended. The best use of the model, once you know the price, is to ignore it.
+
+Source: [analysis/results_2026.json](analysis/results_2026.json). The market price is
+the midpoint on Kalshi five minutes before scheduled first pitch, scaled so the two
+teams sum to 100%. Doubleheaders are left out.
+
+## Why it failed
+
+I tested five possible causes. The rules for the first four were written before I saw
+any of their results. The fifth came out of the 2025 results, so it had to pass on
+other seasons.
+
+| Possible cause | Verdict | What happened |
+|---|---|---|
+| (a) **Winner's curse.** Flagging the biggest disagreements picks out the model's biggest errors | Not supported | The test needs a model that is calibrated on all games. This one wasn't |
+| (b) **Mismatched team stats.** Trained on end-of-season stats, used on mid-season ones | Not supported, but close | The fix had to pass two checks. It passed one in 2025 and the other in 2026 |
+| (c) **Banded probabilities.** The calibration step rounds every game to a few fixed levels | Not supported | No detectable effect on flagged games in either season |
+| (d) **Missing pitcher stats.** Blank for three of the training seasons | Not supported | No detectable effect in either season |
+| (e) **Overfitting.** The XGBoost recipe is too flexible for a signal this weak | Suggestive | Logistic regression on the same inputs clearly won in 2022 to 2024, but not detectably in 2026 |
+
+Two more results matter as much as the table:
+
+- **The model had little skill on any set of games.** On all 2025 games, using only
+  stats available on the day, the recreated original scored 0.7174 log loss. Guessing
+  the same home-win chance every time scored 0.6898.
+- **Two data bugs did real damage.** Arizona's games were silently dropped, because
+  one source calls the team "AZ" and the code expected "ARI". Doubleheader games were
+  repeated in training. Fixing both together improved log loss by 0.013 in 2025 and
+  0.017 in 2026, and both 95% intervals exclude zero.
+
+The recreated original was overconfident by 18.0 points on its flagged picks over the
+live record's dates, against 23.2 points live. The intervals overlap, which was the
+check I set, but the recreation doesn't account for the whole gap.
+
+Sources: [results_2025.json](analysis/results_2025.json),
+[results_walk_forward.json](analysis/results_walk_forward.json),
+[results_2026.json](analysis/results_2026.json).
+
+## How I tested it
+
+1. **Rules first.** [analysis/PLAN.md](analysis/PLAN.md) sets out each test and what
+   would count as support. Every later change is a dated amendment that says what had
+   already been seen.
+2. **No future data.** Team stats, pitcher stats and recent form are rebuilt for each
+   game from games finished before that day. The tests fail if a later result gets in.
+   This includes suspended games, which the MLB API files under the day they started.
+3. **One change at a time.** Six versions of the model are scored on the same inputs
+   and differ only in how they were trained.
+4. **2026 was scored once,** by code committed beforehand.
+5. **Uncertainty by day.** Intervals resample whole days, because games on the same
+   day aren't independent.
+
+To rerun the analysis from the repo root, after the setup below:
+
+```bash
+python analysis/asof_stats.py        # team stats as of each date, checked against v1
+python analysis/arms.py              # train each version, predict every 2025 game
+python analysis/evaluate_2025.py     # causes (a) to (d) on 2025
+python analysis/walk_forward.py      # cause (e) on 2022 to 2024
+python analysis/main_chart.py        # the chart above
+```
+
+The 2026 scoring, `analysis/step7.py`, refuses to run again while its results file
+exists. The predictions, market prices and results are all committed. Retraining also
+needs v1's cached stats files, which aren't, so a fresh clone may not match exactly.
+
+## What this does not show
+
+- **That the market is efficient.** It shows that these models add nothing detectable
+  to it.
+- **That 2026 was a clean test.** I had already seen the live 2026 record, and it
+  shaped the plan.
+- **That the picks were proven to lose money.** The live return was −9.03%, about two
+  standard errors below zero. That is weak evidence. The calibration failure is not:
+  it is about 11 standard errors.
+- **That a better model is impossible.** Logistic regression got about 40% of the way
+  from a constant guess to the market price in 2026.
+
+## The live record
+
+`scripts/grade_live.py` grades every prediction in `outputs/` against final scores,
+at the odds the pipeline saw when it ran. Source: `models/live_grading.json`.
+
+| | All flagged | `high_confidence` subset |
+|---|---|---|
+| Graded picks | 569 | 194 |
+| Mean model probability | 67.5% | 74.4% |
+| Actual win rate | 44.3% | 39.7% |
+| Gap (standard error) | 23.2 points (2.1) | 34.7 points (3.4) |
+| Return (standard error) | −9.03% (4.34) | −15.00% (7.37) |
+
+The picks marked `high_confidence` did worse. Standard errors are clustered by day.
+[analysis/disagreement.png](analysis/disagreement.png) shows the same pattern by how
+far the model disagreed with the price.
+
+The pipeline published 608 rows from 2026-05-19 on, and 39 are not graded: 24 on
+doubleheaders (the file doesn't say which game), 8 on postponed or cancelled games,
+and 7 in the postseason. The odds are the best line across sportsbooks, and only the
+flagged side was saved, so the bookmaker's margin can't be removed from this record.
+
+## The original 2025 holdout was misleading
+
+Before any of this, I tested the model by training on 2019 and 2021 to 2024 and scoring 2025.
+It looked slightly better than a constant guess: 0.6836 log loss against 0.6899
+(`models/temporal_eval_2025.json`; the constant is from the training file).
+
+That test had a **team-stat look-ahead**. Every game carried its teams' end-of-season
+stats, so an April game was scored with information from September. With stats as of
+each day, the same trained model scored 0.7174 against a constant's 0.6898, so the
+apparent skill was gone. The second test also has one row per game and leaves out
+Arizona, so the two aren't an exact like-for-like.
+
+The dashboard still shows the original holdout numbers, along with a simulated return
+against a made-up opponent that prices every game at −110/−110. That simulation is a
+sanity check only and says nothing about real betting.
 
 ## Dashboard
 
 **Live:** https://jaydengould.github.io/mlb-win-probability/
 
-Regenerated by the daily workflow. Shows the current slate's flagged games, a
-30-day history of how many games were flagged per day, and the holdout metrics
-read from `models/temporal_eval_2025.json`.
+The daily workflow rebuilds it with the day's flagged games, a 30-day history and the
+original holdout metrics.
 
 *The color scheme uses the SF Giants' official black (#27251F) and orange
-(#FD5A1E) — a small personal touch from a lifelong Giants fan.*
+(#FD5A1E), a small personal touch from a lifelong Giants fan.*
 
 ![MLB Win Probability dashboard showing the flagged-games table, 30-day history chart, holdout evaluation stats, and the simulated-return sweep](docs/assets/dashboard-screenshot.png)
 
-## Evaluation
-
-### There is no market baseline
-
-The model has **not** been benchmarked against bookmaker-implied probabilities.
-The repository contains no historical odds: the only 2025 odds file,
-`data/raw/odds_2025-07-01.csv`, is header-only with zero rows, and the Odds API
-historical endpoint requires a paid plan. Every evaluation below therefore
-compares the model to itself, to a constant, or to a synthetic counterparty —
-never to a real posted line.
-
-This is a gap in the evaluation, not a result. Nothing here supports a claim
-about how well or badly the market prices these games.
-
-`win_probability.market_implied_prob()` converts American odds to a raw,
-vig-inclusive implied probability. It is used only to populate the
-`high_confidence` display flag. No de-vigging (normalizing the two sides to sum
-to 1) is implemented anywhere in the repo.
-
-### Temporal holdout — 2025
-
-Trained on 2019, 2021–2024 (2020 excluded, 60-game season), scored blind on the
-full 2025 season. Source: `models/temporal_eval_2025.json`.
-
-| Metric | Model | Constant baseline |
-|---|---|---|
-| ROC-AUC | 0.5626 | 0.5 by construction |
-| Log loss | 0.6836 | 0.6899 |
-| Brier score | 0.2453 | 0.2484 |
-| Accuracy | 0.5589 | — |
-| n (holdout games) | 2,444 | 2,444 |
-| n (training games) | 12,599 | — |
-
-The constant baseline predicts the 2019–2024 home-win base rate (0.5252) for
-every game, using no inputs at all. It is computed from
-`data/processed/training_2019-2026.csv`; the model figures are from
-`models/temporal_eval_2025.json`.
-
-The model's improvement over a no-input constant is **0.0063 log loss**.
-
-### Known limitation: look-ahead in team stats
-
-`training_data._build_season()` joins team batting and pitching features from
-`fetch_stats(date(season, 9, 28))` — end-of-season values. Every row for a
-season carries that season's finished team performance, including the holdout
-rows. A 2025 game played in April is scored with features that encode how those
-teams' 2025 seasons turned out.
-
-This is the **team-stat look-ahead**, and it flatters every number in the table
-above. **The true out-of-sample figure is unknown and lower than 0.5626 ROC-AUC /
-0.6836 log loss.** The improvement over a no-input constant is 0.0063 log loss —
-small enough that the team-stat look-ahead could plausibly account for all of it.
-The repo cannot bound the size of that look-ahead, so it cannot rule that out. What
-the holdout establishes is an upper bound, not a measured skill level.
-
-Starting-pitcher features do not have this problem — they are joined from
-time-matched snapshots strictly preceding each game (see
-[Time-matched pitcher snapshots](#time-matched-pitcher-snapshots)). Team stats
-were never given the same treatment.
-
-Corroborating evidence: the 2026 partial holdout
-(`models/temporal_eval_2026.json`, trained 2019–2025, n=794 games) gives ROC-AUC
-**0.5259** and log loss **0.7066**. The equivalent constant baseline (2019–2025
-home-win rate 0.5284) scores **0.6926** log loss on the same games. On that
-holdout the model is *worse* than predicting the base rate for every game.
-
-### Live record
-
-`scripts/grade_live.py` grades every prediction published in `outputs/` against
-real final scores, using the real bookmaker odds the pipeline saw that morning.
-No re-scoring, no synthetic market. Results are written to
-`models/live_grading.json`.
-
-From `models/live_grading.json` (420 graded bets, 2026-05-19 through
-2026-09-02; 32 of 452 published bets dropped as unresolved or ambiguous
-doubleheaders):
-
-| | All flagged | `high_confidence` subset |
-|---|---|---|
-| n bets | 420 | 109 |
-| Mean model probability | 0.6589 | 0.7223 |
-| Realized win rate | 0.4476 | 0.3761 |
-| ROI | −7.24% | −18.60% |
-| Sharpe (per bet) | −0.0685 | −0.1726 |
-| Max drawdown | $3,413.89 | $3,173.82 |
-
-**The ROI is not statistically distinguishable from zero.** At n=420 the
-standard error on the mean per-bet return is about 5.2 percentage points, so
-−7.24% is roughly 1.4 standard errors from zero. This sample cannot tell a
-losing strategy from a break-even one.
-
-**The calibration failure is decisive.** Mean model probability on flagged bets
-is 0.6589 against a realized 0.4476. At n=420 the standard error on a proportion
-is about 2.4 points, making the 21.1-point gap roughly **8.7 standard errors**.
-The model is badly overconfident on exactly the games it selects.
-
-That z uses the raw count of 420. The bets are not fully independent — they are
-drawn from 29 teams over 107 days, and the same teams recur, so the effective
-sample is smaller than 420 and the true z is below 8.7. The gap is large enough
-that no plausible correction for that dependence brings it near a conventional
-significance threshold.
-
-#### Two candidate mechanisms, not separable here
-
-The repo does not contain the evidence to distinguish these. Both predict the
-observed pattern.
-
-**(a) Adverse selection on the model's residuals.** A game is flagged when the
-model's probability diverges most from the posted line — that is the selection
-rule. Divergence has two sources: the model is right and the line is wrong, or
-the model is wrong. Selecting on maximum divergence preferentially selects the
-model's largest errors, so the flagged subset is enriched in them relative to the
-model's average behavior. The holdout Brier of 0.2453 is an average over all
-games; the flagged subset is not a random draw from it.
-
-**(b) Train/serve skew on team stats.** Training rows carry end-of-season team
-stats from `fetch_stats(date(season, 9, 28))` — the same team-stat look-ahead
-described above. Live inference in May through August is served *partial-season*
-team stats, an input distribution the model never saw in training. Partial-season
-rates are noisier and more extreme than settled end-of-season rates, so the model
-reads ordinary teams as unusually good or bad and overstates its confidence. This
-predicts overconfidence, and predicts it worsening where the inputs are most
-extreme — consistent with the `high_confidence` slice being the worse one
-(0.7223 predicted against 0.3761 realized, a 34.6-point gap against the
-21.1-point gap on the full flagged set).
-
-Separating (a) from (b) requires retraining on as-of-date team stats and
-re-grading. Until that happens, the calibration failure is established and its
-cause is not. Note that (b) shares a root cause with the holdout's team-stat
-look-ahead, so the same fix addresses both — see
-[What I'd Do Next](#what-id-do-next).
-
-Neither mechanism says anything about whether the market is efficiently priced.
-Both are statements about this model's inputs and this selection rule.
-
-### Simulated backtest against an uninformed counterparty
-
-`models/temporal_eval_2025.json` also reports a betting simulation on the 2025
-holdout: 178 bets, 64.04% win rate, **+22.27% ROI**, Sharpe 0.2424.
-
-That number is measured against
-`backtest.simulate_market_odds(home_market_prob=0.5, vig=0.0476)` — a synthetic
-counterparty that prices **every game at −110/−110**, ignoring the matchup
-entirely. It is not a real line and no real book offers it.
-
-**This is a sanity check against an uninformed counterparty. It carries no
-information about real-world profitability.** A model that merely identifies
-which team is better will beat a counterparty that has not noticed. The live
-record above is the same model against real lines, and it is negative.
-
-The same file reports a market-efficiency sweep: each game's synthetic market
-probability is interpolated from 0.5 toward the model's own prediction, and the
-simulated ROI is recomputed at each step. ROI crosses zero at α ≈ 0.4284
-(`break_even_alpha` in `models/temporal_eval_2025.json`). This measures the
-sensitivity of the simulation to the counterparty's informedness. It is not a
-measurement of any real market.
-
-## What this does not show
-
-- It does not show that the market is efficiently priced. No market
-  probabilities were ever scored (see [There is no market
-  baseline](#there-is-no-market-baseline)).
-- It does not show that the vig was the binding constraint. The failure visible
-  in the data is a 21-point calibration gap on flagged bets, which is far larger
-  than a 4.76% overround.
-- It does not establish the model's true out-of-sample skill. The **team-stat
-  look-ahead** (end-of-season team features inside the test season) means the
-  holdout metrics are upper bounds. This is a separate defect from the
-  **random-split temporal leakage** in the production model's metrics.
-- It does not show the strategy is unprofitable at a level the sample can
-  support. The negative ROI is within noise; only the calibration failure is
-  statistically decisive.
-- It does not identify *why* the model is overconfident on flagged games. Two
-  mechanisms — adverse selection on residuals, and train/serve skew on team
-  stats — both predict the observed pattern, and the repo cannot separate them.
-
 ## How It Works
 
-1. **Odds ingestion** — fetches the day's MLB moneyline odds from
+1. **Odds ingestion**: fetches the day's MLB moneyline odds from
    [The Odds API](https://the-odds-api.com), drops games already in progress,
    and keeps the best line per game across bookmakers.
-2. **Stats ingestion** — pulls current-season team batting and pitching stats
+2. **Stats ingestion**: pulls current-season team batting and pitching stats
    from FanGraphs (via pybaseball), falling back to the MLB Stats API.
-3. **Pitcher ingestion** — fetches individual pitcher season stats and the day's
+3. **Pitcher ingestion**: fetches individual pitcher season stats and the day's
    probable starters. Pitchers below 30 IP are excluded from all joins.
-4. **Feature engineering** — joins odds, team stats, 15-game rolling form, and
+4. **Feature engineering**: joins odds, team stats, 15-game rolling form, and
    starting-pitcher stats into one row per game.
-5. **Inference** — the calibrated classifier predicts home-team win probability.
+5. **Inference**: the calibrated classifier predicts home-team win probability.
    For each side, the model probability is compared against the posted line and
    the divergence is expressed as an EV figure and a half-Kelly fraction.
-6. **Output** — games where that divergence clears the configured threshold are
+6. **Output**: games where that divergence clears the configured threshold are
    written to `data/processed/edges_YYYY-MM-DD.csv` and printed. The
    `high_confidence` flag marks the largest divergences. Per the live record
    above, that flag is *inversely* related to realized accuracy.
-7. **Automation** — a GitHub Actions workflow runs the pipeline every morning
+7. **Automation**: a GitHub Actions workflow runs the pipeline every morning
    and commits the results to `outputs/`.
-8. **Evaluation** — `temporal_eval.py` trains a fresh model on prior seasons and
+8. **Evaluation**: `temporal_eval.py` trains a fresh model on prior seasons and
    scores a held-out season, writing `models/temporal_eval_YYYY.json`.
    `scripts/grade_live.py` grades the published history against real results,
    writing `models/live_grading.json`.
 
 ## Model
 
-Trained on 15,837 regular-season games from `data/processed/training_2019-2026.csv`
-(2019, 2021–2026; 2020 excluded as a 60-game anomaly).
+This is the original model (v1), which still runs daily. It was trained on 15,837 rows
+from 2019 and 2021 to 2026 (2020 left out as a 60-game season). Rows are not quite
+games: doubleheaders repeat and Arizona is missing, as described above.
 
 **Features (40 total):**
 - Team batting: `bat_avg`, `obp`, `slg`, `ops`, `runs_per_game`
@@ -249,53 +208,22 @@ Trained on 15,837 regular-season games from `data/processed/training_2019-2026.c
 - Starting pitcher: `era`, `whip`, `k_per_9`, `bb_per_9`, `ip`, `fip_computed`
   (home/away prefixed; only pitchers with ≥ 30 IP)
 
-**Production model** (`models/xgb_2026-05-26.pkl`, random 20% split, n=3,168 —
-from `models/metrics_2026-05-26.json`): accuracy 57.2%, ROC-AUC 0.601, log loss
-0.687, Brier 0.242. This split is random, not temporal — a distinct defect from
-the team-stat look-ahead, and additional to it. Call it the **random-split
-temporal leakage**: games from a season land on both sides of the split, so the
-model is scored partly on seasons it trained on. The temporal holdout above
-removes this defect (but not the team-stat look-ahead) and is the honest number.
+**Production model:** `models/xgb_2026-05-26.pkl`. Its own test metrics
+(`models/metrics_2026-05-26.json`) have **random-split temporal leakage**: games from
+one season land on both sides of a random split. Don't read them as out-of-sample.
 
 ### Probability calibration
 
-Raw XGBoost outputs are overconfident — a predicted 70% does not mean the team
-wins 70% of the time. `model.train()` does a 60/20/20 stratified split; the
-fitted classifier is wrapped in `CalibratedClassifierCV` (isotonic regression,
-`FrozenEstimator` for the sklearn 1.6+ API) fit on the held-out 20% calibration
-set, and the calibrated wrapper is what gets persisted. `temporal_eval.run()`
-does the same with a 75/25 fit/calibration split inside the training seasons.
+Raw XGBoost outputs are overconfident, so the model is wrapped in isotonic regression
+fit on a held-out 20% of the data. That step maps every game onto a few fixed levels.
+The live model has 19 of them, which is cause (c) above.
 
-Calibration measurably helps on the holdout as a whole (Brier 0.2453 vs a 0.2484
-constant). It does not survive the flagged-bet selection: see the live record.
+### Pitcher snapshots
 
-### Time-matched pitcher snapshots
-
-Pitcher stats for training are joined from the most recent snapshot *strictly
-before* each game's date, not end-of-season values.
-`.github/workflows/snapshot.yml` captures four snapshots per season (April 30 /
-June 1 / July 31 / September 28) via the MLB Stats API `byDateRange` stat type
-and commits them to `data/raw/pitcher_snapshot_*.csv` — 25 files backfilled for
-2019 and 2021–2026. `training_data._select_snapshot_date()` assigns each game to
-its latest preceding snapshot; games before the first snapshot get NaN pitcher
-features, which XGBoost handles natively.
-
-This was the fix for a real bug: joining end-of-season pitcher stats made the
-model see a starter's finished ERA for games played in April, producing extreme
-probabilities at inference on games the market priced near even. Team stats
-still have this problem — the **team-stat look-ahead**, see
-[Known limitation](#known-limitation-look-ahead-in-team-stats).
-
-### Temporal holdout design
-
-`temporal_eval._temporal_split()` splits on the `season` column: train on
-`season < holdout`, test on `season == holdout`. Nothing from the holdout season
-reaches the fit or the calibration set. A random 80/20 split — which the
-production model still uses — distributes games from the same season across both
-sides — the **random-split temporal leakage** — and overstates forward
-performance; the gap between the two is visible above (ROC-AUC 0.601 random-split
-vs 0.5626 temporal). Note that the temporal holdout removes only that defect. The
-**team-stat look-ahead** is present in both numbers.
+`.github/workflows/snapshot.yml` saves pitcher stats on four dates a season, and each
+training game uses the latest snapshot before it. Games before the first snapshot get
+blank pitcher stats. So does every game in 2023, 2024 and 2025, because the saved
+results for those seasons have no starting pitcher names. That is cause (d) above.
 
 ## Automation
 
@@ -307,15 +235,28 @@ GitHub's hosted runners.
   no flagged games still write a header-only file, so every run leaves a commit
   and the prediction history has no silent gaps.
 - **Feedback loop:** `feedback.run_feedback_loop()` refreshes the current
-  season's results and retrains once 15 new games have accumulated
-  (`config.RETRAIN_THRESHOLD`), committing the new model artifacts.
+  season's results and is meant to retrain once 15 new games have accumulated
+  (`config.RETRAIN_THRESHOLD`). **In practice the retrain has never succeeded in
+  CI.** On a fresh runner there is no cached stats file, so
+  `stats_ingestion.fetch_stats()` returns the MLB Stats API's batting rates as
+  strings (`".245"`), and XGBoost rejects them. The error is caught and logged as
+  `Retrain failed`, and the step is `continue-on-error`, so the run still shows
+  green. Locally the stats come from a cached CSV, which parses them as numbers,
+  so the bug never appeared there. As a result every published prediction came
+  from one of two hand-trained models: `xgb_2026-05-12` for the first six output
+  files (2026-05-19 through 2026-05-26) and `xgb_2026-05-26` for everything
+  after. This is read from which model file existed in each daily commit's
+  parent.
+- **Run time:** the cron asks for 13:30 UTC, but GitHub's scheduler delayed most
+  runs to between 14:00 and 19:00 UTC, and a few ran around midnight UTC. Games
+  that had already started when the run happened were excluded.
 - **Dashboard:** regenerates and commits `docs/index.html`.
 - **Job summary:** writes the day's table to `$GITHUB_STEP_SUMMARY`.
 - **Secret required:** `ODDS_API_KEY` in repo Settings → Secrets → Actions.
 
 Network-facing fetches retry 3× with exponential backoff (2s/4s/8s). If all
 retries fail and a stale cache exists, `historical_ingestion.fetch_historical()`
-logs a warning and returns the cache rather than crashing the workflow — a
+logs a warning and returns the cache rather than crashing the workflow: a
 transient 503 should not orphan a day's output.
 
 `.github/workflows/ci.yml` runs the test suite on push.
@@ -323,14 +264,20 @@ transient 503 should not orphan a day's output.
 ## Prediction history
 
 `outputs/` holds every published prediction, committed by the workflow before
-the games were played: 106 files, `edges_2026-05-19.csv` through
-`edges_2026-09-04.csv`, 452 flagged bets total. GitHub renders them as tables.
-This is what `scripts/grade_live.py` grades, and the reason the live record is a
-record rather than a re-simulation.
+the games were played: 165 files, `edges_2026-05-19.csv` through
+`edges_2026-11-02.csv`, 608 flagged rows total. GitHub renders them as tables.
+
+**Known defect: doubleheaders.** `features.build_features()` joins probable
+starters on (home team, away team) only. On a doubleheader day the two games
+and the two pairs of starters cross-join, so each game is scored under both
+pairings and can appear twice with different probabilities. On 2026-05-24 the
+same Orioles-Tigers game was flagged on both sides (home at 0.70, away at 0.82).
+22 published rows are affected; all fall on doubleheader matchups, which the
+grader drops.
 
 **Output schema:** the CSV columns (`ev`, `kelly_fraction`, `high_confidence`,
 `bet_side`) and the `edges_` filename stem are retained as legacy names for
-continuity with the committed history — `backtest.grade_live_edges()` and
+continuity with the committed history: `backtest.grade_live_edges()` and
 `generate_site.py` read the whole archive, so renaming them would orphan it.
 
 ## Setup
@@ -343,7 +290,7 @@ pip install -e .
 
 # 2. Configure secrets
 cp .env.template .env
-# Edit .env — ODDS_API_KEY=your_key_here
+# Edit .env: ODDS_API_KEY=your_key_here
 
 # 3. Fetch historical data and train (one-time)
 jupyter notebook notebooks/01_exploration.ipynb
@@ -384,14 +331,9 @@ EV = prob * payout - (1 - prob)
 # payout = 100 / abs(odds) for negative odds, odds / 100 for positive
 ```
 
-`EV_THRESHOLD=0.20` was chosen by a Sharpe-ranked sweep
-(`backtest.sweep_thresholds()`) against the synthetic −110/−110 market. That
-market is the uninformed counterparty described above, so the threshold is tuned
-to a baseline that does not exist in the real world.
-
-`high_confidence=True` marks games with `EV > 0.40` and a model/market
-probability gap above 0.15. On the live record this flag selects a *worse*
-subset (37.6% realized vs 44.8% overall).
+`EV_THRESHOLD=0.20` was chosen by a sweep against the made-up −110/−110 market, not
+real prices. `high_confidence=True` marks games with `EV > 0.40` and a gap above 0.15
+between the model and the market.
 
 ## Project Structure
 
@@ -422,6 +364,15 @@ models/
 ├── temporal_eval_2026.json      # 2026 partial holdout
 └── live_grading.json            # graded published predictions
 
+analysis/
+├── PLAN.md                      # the rules, set in advance, with dated amendments
+├── kalshi_gonogo.md             # whether Kalshi prices were usable
+├── asof_stats.py, game_inputs.py, kalshi_prices.py   # inputs known before each game
+├── arms.py                      # train the six versions
+├── evaluate_2025.py, walk_forward.py, step7.py       # the tests
+├── results_*.json               # every reported number
+└── main_chart.py                # the chart above
+
 outputs/                     # committed daily predictions
 docs/index.html              # deployed dashboard
 ```
@@ -432,33 +383,16 @@ docs/index.html              # deployed dashboard
 pytest tests/ -v
 ```
 
-232 tests across 16 modules — unit tests for each ingestion stage's parsing and
-caching, the EV and Kelly primitives, the temporal split, the backtest
-accounting, and integration tests that run the pipeline end to end against
-mocked APIs. Run on every push by `.github/workflows/ci.yml`.
+272 tests cover each ingestion stage, the EV and Kelly math, the pipeline end to end
+against mocked APIs, and the analysis, including the checks that no future data gets
+in. They run on every push.
 
 ## What I'd Do Next
 
-In priority order, based on what the evaluation above actually exposed:
-
-1. **Time-matched team-stat snapshots.** The largest known defect, and one fix
-   for two symptoms. Mirror the pitcher-snapshot approach for team
-   batting/pitching so training rows stop carrying end-of-season values. This
-   removes the **team-stat look-ahead** from the holdout, and it also aligns
-   training inputs with what live inference is actually served — closing the
-   train/serve skew that is candidate mechanism (b) for the live calibration
-   failure. Retraining on as-of-date team stats and re-grading the published
-   history is what would separate mechanism (a) from (b). Until this lands, no
-   holdout number here is trustworthy as an out-of-sample figure, and the cause
-   of the live overconfidence stays unresolved.
-2. **A real market baseline.** Score the model against de-vigged closing lines
-   on a proper scoring rule. Requires historical odds — a paid Odds API plan, or
-   another archive. Without this the central question is unanswered.
-3. **Calibration on the selected subset, not the population.** The model is
-   adequately calibrated in aggregate and badly calibrated on flagged games.
-   Investigate whether the divergence-based selection rule can be replaced by
-   something that does not select on the model's residuals. Sequence this after
-   (1), which is what rules mechanism (b) in or out.
-4. **Richer features** — rest days, travel distance, ballpark factors, weather.
-   Worth doing only after (1): while the **team-stat look-ahead** is present, a
-   new feature's apparent lift cannot be distinguished from that look-ahead.
+1. **Let v1 finish a second season.** Under the plan's rules, 2027 runs v1 unchanged.
+   No fix earned a place next to it.
+2. **Build a second version with its own plan.** Start from logistic regression and
+   improve the inputs: last season's numbers for pitchers and teams with little
+   history, confirmed lineups, bullpen use, ballpark and rest. Develop it on 2019 to
+   2025 and lock it before Opening Day. The goal would be real skill, not beating the
+   market.

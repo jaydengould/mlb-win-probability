@@ -1,0 +1,694 @@
+{
+ "n_all_games": 2268,
+ "n_market_games": 1958,
+ "n_days": 184,
+ "constant": 0.5287,
+ "all_games": {
+  "constant.log_loss": {
+   "est": 0.6898,
+   "lo": 0.6875,
+   "hi": 0.6921
+  },
+  "constant.brier": {
+   "est": 0.2483,
+   "lo": 0.2472,
+   "hi": 0.2495
+  },
+  "A.log_loss": {
+   "est": 0.7174,
+   "lo": 0.7049,
+   "hi": 0.7299
+  },
+  "A.brier": {
+   "est": 0.259,
+   "lo": 0.2539,
+   "hi": 0.264
+  },
+  "A.log_loss_loose": {
+   "est": 0.7204,
+   "lo": 0.7068,
+   "hi": 0.735
+  },
+  "A.mean_minus_realized": {
+   "est": 0.0042,
+   "lo": -0.0164,
+   "hi": 0.0246
+  },
+  "A.intercept": {
+   "est": 0.1533,
+   "lo": 0.0716,
+   "hi": 0.2385
+  },
+  "A.slope": {
+   "est": 0.0951,
+   "lo": -0.0447,
+   "hi": 0.2382
+  },
+  "A.log_loss_vs_constant": {
+   "est": 0.0275,
+   "lo": 0.0161,
+   "hi": 0.0394
+  },
+  "B.log_loss": {
+   "est": 0.7095,
+   "lo": 0.6982,
+   "hi": 0.721
+  },
+  "B.brier": {
+   "est": 0.2543,
+   "lo": 0.25,
+   "hi": 0.2586
+  },
+  "B.log_loss_loose": {
+   "est": 0.7155,
+   "lo": 0.7007,
+   "hi": 0.7312
+  },
+  "B.mean_minus_realized": {
+   "est": -0.0073,
+   "lo": -0.028,
+   "hi": 0.0129
+  },
+  "B.intercept": {
+   "est": 0.1594,
+   "lo": 0.077,
+   "hi": 0.2405
+  },
+  "B.slope": {
+   "est": 0.0883,
+   "lo": -0.0682,
+   "hi": 0.2842
+  },
+  "B.log_loss_vs_constant": {
+   "est": 0.0196,
+   "lo": 0.0086,
+   "hi": 0.0309
+  },
+  "B_sig.log_loss": {
+   "est": 0.699,
+   "lo": 0.6907,
+   "hi": 0.7072
+  },
+  "B_sig.brier": {
+   "est": 0.2527,
+   "lo": 0.2487,
+   "hi": 0.2566
+  },
+  "B_sig.log_loss_loose": {
+   "est": 0.699,
+   "lo": 0.6907,
+   "hi": 0.7072
+  },
+  "B_sig.mean_minus_realized": {
+   "est": -0.0082,
+   "lo": -0.0285,
+   "hi": 0.0119
+  },
+  "B_sig.intercept": {
+   "est": 0.1379,
+   "lo": 0.0536,
+   "hi": 0.2235
+  },
+  "B_sig.slope": {
+   "est": 0.2463,
+   "lo": 0.0557,
+   "hi": 0.4429
+  },
+  "B_sig.log_loss_vs_constant": {
+   "est": 0.0092,
+   "lo": 0.0017,
+   "hi": 0.0167
+  },
+  "B_sp.log_loss": {
+   "est": 0.7082,
+   "lo": 0.697,
+   "hi": 0.7201
+  },
+  "B_sp.brier": {
+   "est": 0.2551,
+   "lo": 0.2508,
+   "hi": 0.259
+  },
+  "B_sp.log_loss_loose": {
+   "est": 0.7122,
+   "lo": 0.6985,
+   "hi": 0.7293
+  },
+  "B_sp.mean_minus_realized": {
+   "est": -0.0187,
+   "lo": -0.0384,
+   "hi": 0.0006
+  },
+  "B_sp.intercept": {
+   "est": 0.1564,
+   "lo": 0.0733,
+   "hi": 0.2396
+  },
+  "B_sp.slope": {
+   "est": 0.167,
+   "lo": 0.0188,
+   "hi": 0.3287
+  },
+  "B_sp.log_loss_vs_constant": {
+   "est": 0.0183,
+   "lo": 0.0077,
+   "hi": 0.0303
+  },
+  "C.log_loss": {
+   "est": 0.6952,
+   "lo": 0.6876,
+   "hi": 0.7034
+  },
+  "C.brier": {
+   "est": 0.2499,
+   "lo": 0.2469,
+   "hi": 0.2529
+  },
+  "C.log_loss_loose": {
+   "est": 0.6972,
+   "lo": 0.6879,
+   "hi": 0.7078
+  },
+  "C.mean_minus_realized": {
+   "est": -0.0125,
+   "lo": -0.0331,
+   "hi": 0.0076
+  },
+  "C.intercept": {
+   "est": 0.1464,
+   "lo": 0.0557,
+   "hi": 0.2334
+  },
+  "C.slope": {
+   "est": 0.2221,
+   "lo": -0.0374,
+   "hi": 0.5768
+  },
+  "C.log_loss_vs_constant": {
+   "est": 0.0053,
+   "lo": -0.0019,
+   "hi": 0.013
+  },
+  "A_to_B.slope_closer_to_1": {
+   "est": -0.0068,
+   "lo": -0.1406,
+   "hi": 0.1569
+  },
+  "A_to_B.log_loss_gain": {
+   "est": 0.0079,
+   "lo": -0.0027,
+   "hi": 0.0185
+  },
+  "A_to_B.log_loss_loose_gain": {
+   "est": 0.0049,
+   "lo": -0.009,
+   "hi": 0.0185
+  },
+  "B_to_B_sig.slope_closer_to_1": {
+   "est": 0.158,
+   "lo": 0.0462,
+   "hi": 0.2639
+  },
+  "B_to_B_sig.log_loss_gain": {
+   "est": 0.0105,
+   "lo": 0.0039,
+   "hi": 0.0179
+  },
+  "B_to_B_sig.log_loss_loose_gain": {
+   "est": 0.0165,
+   "lo": 0.0059,
+   "hi": 0.0289
+  },
+  "B_to_B_sp.slope_closer_to_1": {
+   "est": 0.0787,
+   "lo": -0.1166,
+   "hi": 0.2747
+  },
+  "B_to_B_sp.log_loss_gain": {
+   "est": 0.0013,
+   "lo": -0.0118,
+   "hi": 0.0159
+  },
+  "B_to_B_sp.log_loss_loose_gain": {
+   "est": 0.0034,
+   "lo": -0.0146,
+   "hi": 0.0223
+  },
+  "B_sp_to_C.slope_closer_to_1": {
+   "est": 0.0551,
+   "lo": -0.1939,
+   "hi": 0.3885
+  },
+  "B_sp_to_C.log_loss_gain": {
+   "est": 0.013,
+   "lo": 0.0019,
+   "hi": 0.0249
+  },
+  "B_sp_to_C.log_loss_loose_gain": {
+   "est": 0.015,
+   "lo": -0.0002,
+   "hi": 0.0321
+  }
+ },
+ "flagged": {
+  "n_flagged": {
+   "A": 780,
+   "B": 710,
+   "B_sig": 704,
+   "B_sp": 689,
+   "C": 646
+  },
+  "A.mean_prob": {
+   "est": 0.5978,
+   "lo": 0.5901,
+   "hi": 0.6056
+  },
+  "A.win_rate": {
+   "est": 0.4128,
+   "lo": 0.3836,
+   "hi": 0.4417
+  },
+  "A.overconfidence": {
+   "est": 0.185,
+   "lo": 0.1566,
+   "hi": 0.2141
+  },
+  "B.mean_prob": {
+   "est": 0.5593,
+   "lo": 0.5505,
+   "hi": 0.5685
+  },
+  "B.win_rate": {
+   "est": 0.4099,
+   "lo": 0.3745,
+   "hi": 0.4456
+  },
+  "B.overconfidence": {
+   "est": 0.1495,
+   "lo": 0.1146,
+   "hi": 0.1843
+  },
+  "B_sig.mean_prob": {
+   "est": 0.5554,
+   "lo": 0.5477,
+   "hi": 0.5631
+  },
+  "B_sig.win_rate": {
+   "est": 0.4105,
+   "lo": 0.3759,
+   "hi": 0.4462
+  },
+  "B_sig.overconfidence": {
+   "est": 0.1449,
+   "lo": 0.1094,
+   "hi": 0.1792
+  },
+  "B_sp.mean_prob": {
+   "est": 0.5553,
+   "lo": 0.5461,
+   "hi": 0.5643
+  },
+  "B_sp.win_rate": {
+   "est": 0.3861,
+   "lo": 0.3501,
+   "hi": 0.421
+  },
+  "B_sp.overconfidence": {
+   "est": 0.1692,
+   "lo": 0.1357,
+   "hi": 0.203
+  },
+  "C.mean_prob": {
+   "est": 0.5026,
+   "lo": 0.4975,
+   "hi": 0.5077
+  },
+  "C.win_rate": {
+   "est": 0.3746,
+   "lo": 0.3344,
+   "hi": 0.4145
+  },
+  "C.overconfidence": {
+   "est": 0.128,
+   "lo": 0.09,
+   "hi": 0.1679
+  },
+  "A_to_B.overconfidence_drop": {
+   "est": 0.0355,
+   "lo": 0.0024,
+   "hi": 0.0698
+  },
+  "B_to_B_sig.overconfidence_drop": {
+   "est": 0.0046,
+   "lo": -0.0091,
+   "hi": 0.0199
+  },
+  "B_to_B_sp.overconfidence_drop": {
+   "est": -0.0197,
+   "lo": -0.0523,
+   "hi": 0.0131
+  },
+  "B_sp_to_C.overconfidence_drop": {
+   "est": 0.0412,
+   "lo": 0.0092,
+   "hi": 0.0726
+  }
+ },
+ "winners_curse_B_jun_sep": {
+  "n_games": 1428,
+  "n_flagged": 502,
+  "mean_prob": {
+   "est": 0.5665,
+   "lo": 0.5556,
+   "hi": 0.5784
+  },
+  "win_rate": {
+   "est": 0.4303,
+   "lo": 0.3879,
+   "hi": 0.4742
+  },
+  "overconfidence": {
+   "est": 0.1363,
+   "lo": 0.0926,
+   "hi": 0.1803
+  },
+  "mean_blend": {
+   "est": 0.3943,
+   "lo": 0.3542,
+   "hi": 0.4361
+  },
+  "selection_benchmark": {
+   "est": 0.1723,
+   "lo": 0.1297,
+   "hi": 0.2129
+  },
+  "beyond_selection": {
+   "est": -0.036,
+   "lo": -0.0816,
+   "hi": 0.0103
+  },
+  "all_games_slope": {
+   "est": 0.0986,
+   "lo": -0.0835,
+   "hi": 0.3381
+  }
+ },
+ "arm_A_flagged_by_month": [
+  {
+   "month": "04",
+   "n": 67,
+   "mean_prob": 0.5662,
+   "win_rate": 0.3433,
+   "overconfidence": 0.223
+  },
+  {
+   "month": "05",
+   "n": 157,
+   "mean_prob": 0.583,
+   "win_rate": 0.3631,
+   "overconfidence": 0.2199
+  },
+  {
+   "month": "06",
+   "n": 148,
+   "mean_prob": 0.6003,
+   "win_rate": 0.3784,
+   "overconfidence": 0.222
+  },
+  {
+   "month": "07",
+   "n": 118,
+   "mean_prob": 0.5814,
+   "win_rate": 0.4915,
+   "overconfidence": 0.0899
+  },
+  {
+   "month": "08",
+   "n": 144,
+   "mean_prob": 0.61,
+   "win_rate": 0.4236,
+   "overconfidence": 0.1864
+  },
+  {
+   "month": "09",
+   "n": 146,
+   "mean_prob": 0.6267,
+   "win_rate": 0.4589,
+   "overconfidence": 0.1678
+  }
+ ],
+ "arm_B_flagged_by_level": [
+  {
+   "level": 0.281,
+   "n": 2,
+   "mean_prob": 0.2807,
+   "win_rate": 0.0,
+   "overconfidence": 0.2807
+  },
+  {
+   "level": 0.337,
+   "n": 1,
+   "mean_prob": 0.3371,
+   "win_rate": 0.0,
+   "overconfidence": 0.3371
+  },
+  {
+   "level": 0.37,
+   "n": 36,
+   "mean_prob": 0.3704,
+   "win_rate": 0.2222,
+   "overconfidence": 0.1481
+  },
+  {
+   "level": 0.374,
+   "n": 2,
+   "mean_prob": 0.3738,
+   "win_rate": 0.0,
+   "overconfidence": 0.3738
+  },
+  {
+   "level": 0.393,
+   "n": 10,
+   "mean_prob": 0.3929,
+   "win_rate": 0.2,
+   "overconfidence": 0.1929
+  },
+  {
+   "level": 0.396,
+   "n": 1,
+   "mean_prob": 0.3959,
+   "win_rate": 0.0,
+   "overconfidence": 0.3959
+  },
+  {
+   "level": 0.409,
+   "n": 2,
+   "mean_prob": 0.4091,
+   "win_rate": 0.5,
+   "overconfidence": -0.0909
+  },
+  {
+   "level": 0.415,
+   "n": 10,
+   "mean_prob": 0.4146,
+   "win_rate": 0.4,
+   "overconfidence": 0.0146
+  },
+  {
+   "level": 0.432,
+   "n": 6,
+   "mean_prob": 0.4324,
+   "win_rate": 0.3333,
+   "overconfidence": 0.0991
+  },
+  {
+   "level": 0.444,
+   "n": 12,
+   "mean_prob": 0.4441,
+   "win_rate": 0.1667,
+   "overconfidence": 0.2774
+  },
+  {
+   "level": 0.458,
+   "n": 17,
+   "mean_prob": 0.458,
+   "win_rate": 0.3529,
+   "overconfidence": 0.1051
+  },
+  {
+   "level": 0.467,
+   "n": 17,
+   "mean_prob": 0.4667,
+   "win_rate": 0.4118,
+   "overconfidence": 0.0549
+  },
+  {
+   "level": 0.48,
+   "n": 114,
+   "mean_prob": 0.4795,
+   "win_rate": 0.3509,
+   "overconfidence": 0.1286
+  },
+  {
+   "level": 0.488,
+   "n": 8,
+   "mean_prob": 0.488,
+   "win_rate": 0.5,
+   "overconfidence": -0.012
+  },
+  {
+   "level": 0.5,
+   "n": 8,
+   "mean_prob": 0.5,
+   "win_rate": 0.25,
+   "overconfidence": 0.25
+  },
+  {
+   "level": 0.512,
+   "n": 11,
+   "mean_prob": 0.512,
+   "win_rate": 0.5455,
+   "overconfidence": -0.0335
+  },
+  {
+   "level": 0.52,
+   "n": 64,
+   "mean_prob": 0.5205,
+   "win_rate": 0.3594,
+   "overconfidence": 0.1611
+  },
+  {
+   "level": 0.533,
+   "n": 46,
+   "mean_prob": 0.5333,
+   "win_rate": 0.4348,
+   "overconfidence": 0.0986
+  },
+  {
+   "level": 0.542,
+   "n": 14,
+   "mean_prob": 0.542,
+   "win_rate": 0.2857,
+   "overconfidence": 0.2563
+  },
+  {
+   "level": 0.556,
+   "n": 49,
+   "mean_prob": 0.5559,
+   "win_rate": 0.551,
+   "overconfidence": 0.0049
+  },
+  {
+   "level": 0.568,
+   "n": 15,
+   "mean_prob": 0.5676,
+   "win_rate": 0.4,
+   "overconfidence": 0.1676
+  },
+  {
+   "level": 0.585,
+   "n": 28,
+   "mean_prob": 0.5854,
+   "win_rate": 0.5,
+   "overconfidence": 0.0854
+  },
+  {
+   "level": 0.591,
+   "n": 12,
+   "mean_prob": 0.5909,
+   "win_rate": 0.3333,
+   "overconfidence": 0.2576
+  },
+  {
+   "level": 0.603,
+   "n": 1,
+   "mean_prob": 0.6034,
+   "win_rate": 0.0,
+   "overconfidence": 0.6034
+  },
+  {
+   "level": 0.607,
+   "n": 14,
+   "mean_prob": 0.6071,
+   "win_rate": 0.5,
+   "overconfidence": 0.1071
+  },
+  {
+   "level": 0.626,
+   "n": 13,
+   "mean_prob": 0.6262,
+   "win_rate": 0.3846,
+   "overconfidence": 0.2416
+  },
+  {
+   "level": 0.63,
+   "n": 74,
+   "mean_prob": 0.6296,
+   "win_rate": 0.4459,
+   "overconfidence": 0.1837
+  },
+  {
+   "level": 0.643,
+   "n": 4,
+   "mean_prob": 0.6429,
+   "win_rate": 0.5,
+   "overconfidence": 0.1429
+  },
+  {
+   "level": 0.706,
+   "n": 1,
+   "mean_prob": 0.7059,
+   "win_rate": 1.0,
+   "overconfidence": -0.2941
+  },
+  {
+   "level": 0.719,
+   "n": 58,
+   "mean_prob": 0.7193,
+   "win_rate": 0.5345,
+   "overconfidence": 0.1848
+  },
+  {
+   "level": 0.727,
+   "n": 36,
+   "mean_prob": 0.7273,
+   "win_rate": 0.5,
+   "overconfidence": 0.2273
+  },
+  {
+   "level": 0.8,
+   "n": 6,
+   "mean_prob": 0.8,
+   "win_rate": 0.6667,
+   "overconfidence": 0.1333
+  },
+  {
+   "level": 0.838,
+   "n": 1,
+   "mean_prob": 0.8385,
+   "win_rate": 1.0,
+   "overconfidence": -0.1615
+  },
+  {
+   "level": 0.846,
+   "n": 1,
+   "mean_prob": 0.8462,
+   "win_rate": 0.0,
+   "overconfidence": 0.8462
+  },
+  {
+   "level": 0.867,
+   "n": 8,
+   "mean_prob": 0.8667,
+   "win_rate": 0.625,
+   "overconfidence": 0.2417
+  },
+  {
+   "level": 0.99,
+   "n": 8,
+   "mean_prob": 0.99,
+   "win_rate": 0.25,
+   "overconfidence": 0.74
+  }
+ ]
+}
