@@ -1,4 +1,4 @@
-"""Step 5: train the five arms of analysis/PLAN.md and save a prediction for every 2025 game.
+"""Steps 5 and 6: train the six arms of analysis/PLAN.md and save a prediction for every 2025 game.
 
     arm    training team stats  training pitcher stats  Arizona/doubleheader bugs  calibration
     A      end of season        as v1 (2023-24 blank)   kept                       isotonic
@@ -6,6 +6,7 @@
     B_sig  as of date           as v1 (2023-24 blank)   kept                       sigmoid
     B_sp   as of date           as of date              kept                       isotonic
     C      as of date           as of date              fixed                      isotonic
+    L      as of date           as of date              fixed                      none (logistic regression)
 
 Every arm is scored on the same inputs (game_inputs.clean_rows). This script
 prints coverage only, never accuracy: evaluation is step 6. 2026 is not touched.
@@ -18,8 +19,12 @@ import json
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.frozen import FrozenEstimator
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
 import game_inputs as gi
@@ -31,6 +36,8 @@ from mlb_win_probability.training_data import _build_season
 TRAIN_SEASONS = [2019, 2021, 2022, 2023, 2024]
 SCORE_SEASON = 2025
 OUT = ROOT / "analysis" / "predictions_2025.csv"
+METHOD = {"A": "isotonic", "B": "isotonic", "B_sig": "sigmoid", "B_sp": "isotonic", "C": "isotonic",
+          "L": "logistic"}
 
 
 def v1_rows(season: int) -> pd.DataFrame:
@@ -61,7 +68,13 @@ def with_asof_pitchers(rows: pd.DataFrame, season: int) -> pd.DataFrame:
 
 
 def fit(train: pd.DataFrame, features: list[str], method: str):
-    """v1's temporal_eval recipe: fit on 75%, calibrate on the other 25%."""
+    """v1's temporal_eval recipe: fit on 75%, calibrate on the other 25%.
+
+    "logistic" is arm L instead: fixed settings from Amendment 4, fit on every row.
+    """
+    if method == "logistic":
+        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
+                             LogisticRegression(C=0.01, max_iter=5000)).fit(train[features], train[TARGET_COL])
     X_fit, X_val, y_fit, y_val = train_test_split(
         train[features], train[TARGET_COL], test_size=0.25, random_state=42, stratify=train[TARGET_COL])
     clf = XGBClassifier(n_estimators=config.XGB_N_ESTIMATORS, max_depth=config.XGB_MAX_DEPTH,
@@ -93,7 +106,7 @@ def main() -> None:
         parts["C"].append(gi.clean_rows(season))
         print(f"built {season}")
     train = {arm: pd.concat(frames, ignore_index=True) for arm, frames in parts.items()}
-    train["B_sig"] = train["B"]
+    train["B_sig"], train["L"] = train["B"], train["C"]
     features = [c for c in train["A"] if c not in NON_FEATURE_COLS]
     check_recipe_matches_v1(train["A"], features)
 
@@ -101,9 +114,9 @@ def main() -> None:
     out = games[["game_pk", "game_date", "home_abbr", "away_abbr", "doubleheader", "home_win"]].copy()
     # Arms are compared only on games v1 could have scored (Amendment 1).
     out["shared"] = ~games[["home_abbr", "away_abbr"]].eq("ARI").any(axis=1)
-    for arm in ("A", "B", "B_sig", "B_sp", "C"):
+    for arm, method in METHOD.items():
         rows = train[arm]
-        model = fit(rows, features, "sigmoid" if arm == "B_sig" else "isotonic")
+        model = fit(rows, features, method)
         out[f"p_{arm}"] = model.predict_proba(games[features])[:, 1].round(6)
         print(f"{arm:6} {len(rows):6} training rows, home starter stats filled: "
               f"{rows['home_sp_era'].notna().mean():.0%}")
