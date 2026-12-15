@@ -209,3 +209,51 @@ arm C is reported as a secondary result.
 **Change 4: 2027.** The condition for shipping a fix is unchanged and still uses
 the arm B blend. If it is met, the candidates are B, B-sig and C, and the choice
 is still the lowest 2025 log loss on the shared games.
+
+## Amendment 2 (2026-12-15): the pitcher data gap, cause (d) and arm B-sp
+
+Written after Amendment 1 and before any arm was trained or scored. No model
+result has been seen.
+
+**Reason.** The "Pitcher stats" definition above calls the pitcher mismatch a
+"second, smaller skew" and leaves it out of the tests. That was wrong. v1's
+saved game files for 2023, 2024 and 2025 have no starting pitcher names, so
+every pitcher stat in those training seasons is blank. In 2019, 2021 and 2022
+about half are filled. On the two 2026 days whose live inputs were saved with
+games in them after pitcher features were added (05-18 and 05-26), nearly all
+were filled. How much this matters has not been measured.
+
+**Change 1: a fourth cause.** **(d) Pitcher data gap.** The model trained mostly
+on blank pitcher stats and was scored live on nearly complete ones.
+
+**Change 2: a fifth arm.**
+
+| Arm | Train team stats | Train pitcher stats | Other v1 bugs | Calibration |
+|---|---|---|---|---|
+| A. Recreate live | end of season | as v1 (gap) | kept | isotonic |
+| B. Fix team stats | as of date | as v1 (gap) | kept | isotonic |
+| B-sig | as of date | as v1 (gap) | kept | sigmoid |
+| B-sp | as of date | as of date, all seasons | kept | isotonic |
+| C. Clean | as of date | as of date, all seasons | fixed | isotonic |
+
+B-sp compared with B measures the pitcher data alone. That covers both the gap
+and v1's use of only four pitcher snapshots a season. C compared with B-sp
+measures the Arizona and doubleheader bugs together. This replaces Amendment 1's
+comparison of C with B.
+
+**Change 3: scoring inputs.** Every arm is scored on the same inputs, one row per
+game: team stats, pitcher stats and recent form, all from games finished before
+that day. Only the training data and the calibrator differ between arms. Pitchers
+need at least 30 innings, as in v1; below that their stats are blank. The starter
+is the one the MLB API lists now, which can differ from the one listed before the
+game.
+
+**Change 4: what supports (d).** B-sp has a calibration slope closer to 1 than B
+on all games, and smaller flagged-set overconfidence than B, both with intervals
+that exclude zero. Not supported if B and B-sp show no detectable difference.
+
+**Change 5: 2027.** B-sp joins the candidates. The condition for shipping any fix
+is unchanged.
+
+Five arms means more comparisons, so more chance that one looks good by luck. The
+writeup reports all of them.
