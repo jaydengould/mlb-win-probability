@@ -1,0 +1,173 @@
+# Analysis plan: why the live model failed against the market
+
+Written 2026-12-15, before any as-of-date team stats, all-game predictions or
+Kalshi price series were built. Anything changed after results are seen goes
+in an "Amendment" section with the date and the reason, as in
+`analysis/kalshi_gonogo.md`.
+
+## Question
+
+The live 2026 picks were badly overconfident: on flagged games, mean
+`model_prob` sat far above the realized win rate (README, `models/live_grading.json`).
+Three causes could each produce that. This plan says how to tell them apart.
+
+- **(a) Winner's curse.** Flagging the games where the model disagrees most with
+  the market picks out the games where the model's error is largest. A model
+  that is calibrated on all games can still look overconfident on the games it
+  selects.
+- **(b) Train/serve skew.** Training rows carry end-of-season team stats. Live
+  scoring used partial-season stats, which are noisier and more extreme. The
+  model never saw inputs like that in training.
+- **(c) Isotonic staircase.** The live calibrator maps scores onto 19 flat
+  levels. The top levels (0.7355, 0.8333, 0.8511, 1.0) were each fit on few
+  games, and 541 of 551 picks from `xgb_2026-05-26` sit exactly on a level.
+  Coarse, extreme levels can overstate confidence on their own.
+
+The causes are not exclusive. The plan measures how much of the overconfidence
+is left after each one is removed.
+
+## Data
+
+- **Seasons.** Train on 2019 and 2021 to 2024 (2020 excluded, as everywhere in
+  the repo). Develop on 2025. Lock everything. Score 2026 once.
+- **2026 is not a clean test.** The live 2026 record has already been seen and
+  shaped this plan. The writeup must say so. Live 2027 on a locked model is the
+  clean test.
+- **Games.** Regular season only. Analyses that need no market price use every
+  game. Market analyses use single games only (Amendment 2 of the go/no-go) and,
+  for 2025, games from 2025-04-16 on (Amendment 1). Games with no Kalshi quote
+  in the final hour before first pitch are dropped and counted.
+- **Never touched:** v1 models, `outputs/`, `models/live_grading.json`, the
+  daily workflow. All new code and artifacts go in `analysis/`.
+
+## Definitions
+
+- **As-of-date team stats (step 4).** For a game on day D, team stats are built
+  only from games completed on or before D minus 1. Tests in step 4 must fail if
+  any game on or after D contributes. Same-day doubleheader Game 1 does not feed
+  Game 2.
+- **Pitcher stats.** Unchanged from v1 (latest of 4 snapshots in training,
+  that day's stats live). This is a second, smaller skew. It is a known
+  limitation, not part of this plan's tests.
+- **Market price.** Kalshi `KXMLBGAME`, midpoint of the one-minute candle ending
+  5 minutes before scheduled first pitch, for both teams' markets.
+  `market_home = mid_home / (mid_home + mid_away)`. Normalizing across the two
+  markets removes the small amount by which they don't sum to 1. Kalshi has no
+  bookmaker margin built into the price; trading fees are not in the price and
+  are ignored.
+- **Live odds caveat.** The live record used the best line across sportsbooks
+  and saved only the bet side, so its margin cannot be removed. Live-record
+  numbers are not directly comparable with Kalshi-based numbers and are never
+  mixed with them.
+- **Model probability.** The calibrated home-win probability for every game
+  (step 5), not only flagged ones.
+
+## Model variants (step 6)
+
+All three use the same XGBoost settings and calibration as v1 unless stated.
+
+| Arm | Train team stats | Score team stats | Purpose |
+|---|---|---|---|
+| A. Recreate live | end of season | as of date | reproduces the live setup |
+| B. Fix | as of date | as of date | removes (b) |
+| B-sig. Fix, sigmoid | as of date | as of date | B with sigmoid calibration in place of isotonic; tests (c) |
+
+Arm A on 2026 should look like the live record. If it doesn't, the
+reproduction is wrong and we stop before interpreting anything else.
+
+## Flagging rule
+
+Same rule as live: flag a side when EV > 0.20 (`config.EV_THRESHOLD`),
+with the Kalshi price as the odds. With payout `b = (1 - p_mkt) / p_mkt`,
+EV = `p_model / p_mkt - 1`, so a side is flagged when the model's probability
+is more than 1.2 times the market's. Because it is a ratio, the rule flags
+underdogs at a smaller absolute gap than favorites. This is kept on purpose,
+since it is what ran live.
+
+## Metrics
+
+On every evaluated set:
+
+- Log loss and Brier score.
+- Mean predicted minus realized win rate ("overconfidence" on flagged sets).
+- Calibration slope and intercept: logistic regression of the outcome on
+  `logit(p)`. Slope below 1 means too extreme.
+- Baseline: a constant equal to the training seasons' home-win rate.
+
+Uncertainty: bootstrap that resamples whole days (2,000 draws, fixed seed),
+95% percentile intervals. "A difference" means its interval excludes zero.
+Anything else is reported as "no detectable difference", not as "no
+difference".
+
+## What result supports each cause
+
+Primary comparison is on 2025 (development). 2026 is reported once, after
+everything is locked.
+
+**(b) Train/serve skew.** Supported if arm B has a calibration slope closer
+to 1 than arm A on all games, and flagged-set overconfidence in B is smaller
+than in A, both with intervals that exclude zero. Extra check: in arm A the
+gap should be largest in April and May, when as-of stats are noisiest. Not
+supported if A and B show no detectable difference.
+
+**(a) Winner's curse.** Needs a benchmark for how much overconfidence
+selection alone produces. Benchmark: on the flagged set, mean model
+probability minus mean blend probability (step 7 blend, fit on earlier data).
+If the blend is right, that is the overconfidence we would expect even with no
+other defect. Supported if arm B is close to calibrated on all games
+(slope interval includes 1) but the flagged set is still overconfident, and the
+realized win rate on flagged games is inside the interval of the mean blend
+probability. Not supported if flagged overconfidence in arm B is near zero.
+
+**(c) Isotonic staircase.** Supported if B-sig has smaller flagged-set
+overconfidence than B, with an interval that excludes zero, and the gap in B
+is concentrated on the top isotonic levels (realized win rate on picks at each
+level compared with the level value). Not supported if B and B-sig show no
+detectable difference.
+
+**If none is supported**, that is reported as the result, with the remaining
+gap.
+
+## Model plus market (step 7)
+
+- Blend: `logit(p) = c + w_mkt * logit(market_home) + w_model * logit(model_home)`,
+  fit on 2025 (from 04-16, single games, arm B), scored on 2026.
+- Compare log loss and Brier for: constant, model alone, market alone, blend.
+- Report `w_model` with its interval. "The model deserves zero weight next to
+  the market" is an acceptable result: it holds if the `w_model` interval
+  includes zero and the blend does not beat market alone.
+- **Volume caveat.** 2025 Kalshi volume is about 25 times thinner than 2026
+  (go/no-go criterion 4). Thin markets are noisier, so a blend fit on 2025 may
+  give the market too little weight for 2026. Sensitivity check, labeled as
+  such: fit on 2026 through June, score July onward. This uses 2026 for
+  fitting, so it can't be the headline number.
+
+## What runs live in 2027
+
+This plan is diagnosis only. Nothing here changes the daily pipeline, which
+keeps running the v1 model. Whether a fix ships is decided after step 7, by
+this rule set now:
+
+- If the `w_model` interval includes zero and the blend does not beat market
+  alone, the model adds nothing next to the market. 2027 runs v1 unchanged, as
+  a second season of the failure, and no fix is shipped.
+- Otherwise, the better of arm B and B-sig on 2025 is locked and run alongside
+  v1 in 2027, starting before Opening Day and frozen from then on. 2027 is
+  then the out-of-sample test of the fix.
+
+"Better" means lower 2025 log loss on all games. The choice is made on 2025
+only, never on 2026.
+
+## Descriptive extra (not a test)
+
+Kalshi price at each 2026 publish time (from commit timestamps) compared with
+the published sportsbook line, to show how far the live comparison was from a
+clean market price.
+
+## Not done here
+
+- No search over thresholds, features or hyperparameters on 2026.
+- No betting-strategy evaluation. ROI is not a metric in this plan.
+- No claim about market efficiency beyond what the blend weights show.
+- Winner's curse and optimizer's curse are known results. The writeup cites
+  them as known, with papers checked before citing.
