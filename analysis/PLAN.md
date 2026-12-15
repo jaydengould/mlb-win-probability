@@ -171,3 +171,41 @@ clean market price.
 - No claim about market efficiency beyond what the blend weights show.
 - Winner's curse and optimizer's curse are known results. The writeup cites
   them as known, with papers checked before citing.
+
+## Amendment 1 (2026-12-15): two v1 bugs, and arm C
+
+Written after step 4 and before any arm was trained or scored. No model result
+has been seen.
+
+**Reason.** Building step 4 turned up two bugs in v1:
+
+- **Arizona is missing.** The MLB API calls the team "AZ" and v1's name map says
+  "ARI", so the join silently drops every Arizona game, in training and live.
+  v1's training file has 29 teams, and no published 2026 pick involves Arizona.
+- **Doubleheaders are repeated in training.** Recent-form stats are joined on
+  team and date, so each two-game doubleheader becomes eight training rows. Game
+  1 rows can also carry form that includes Game 1's own result, a small leak.
+
+**Change 1: a fourth arm.** Arms A, B and B-sig keep both bugs in training, so
+that A still recreates live and each comparison changes one thing. A new arm
+fixes them:
+
+| Arm | Train team stats | Score team stats | v1 bugs | Purpose |
+|---|---|---|---|---|
+| C. Clean | as of date | as of date | fixed | B with both bugs fixed |
+
+C uses isotonic calibration, like B. It has Arizona games, one row per game, and
+recent form built only from games before that day. C compared with B measures the
+two bugs together, not separately.
+
+**Change 2: scoring games.** Every arm is scored on one row per game, with
+recent form entering that day, as live did. Arms are compared only on games they
+can all score, which excludes Arizona. C's results on Arizona games are reported
+separately.
+
+**Change 3: step 7.** The headline blend still uses arm B. The same blend with
+arm C is reported as a secondary result.
+
+**Change 4: 2027.** The condition for shipping a fix is unchanged and still uses
+the arm B blend. If it is met, the candidates are B, B-sig and C, and the choice
+is still the lowest 2025 log loss on the shared games.
