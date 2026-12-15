@@ -268,3 +268,34 @@ but smaller than Amendment 2 implies: home starter stats are filled in 32% of v1
 2019 to 2024 training rows and in 68% of scored 2025 games. Cause (d), arm B-sp and
 the test for it are unchanged. Only coverage had been looked at when this was
 written, not how well any arm did.
+
+## Amendment 3 (2026-12-15): extreme probabilities, and the benchmark for (a)
+
+Written after step 5 and before any arm was evaluated. What had been seen: how
+many 2025 predictions are near 0 or 1, and each arm's range. No prediction had
+been compared with results or with the market.
+
+**Change 1: limit every probability to between 0.01 and 0.99.**
+
+- **Reason.** An isotonic calibrator can output exactly 0 or 1 when every game at
+  one end of its calibration data had the same result. Log loss for a wrong "1"
+  is infinite, and `logit(1)` is undefined, so one game could decide a comparison.
+- **Rule.** Apply the limit to all arms, the market and the blend, before every
+  metric, the calibration slope and the flagging rule.
+- **Who it affects.** Of 2,430 games in 2025: A 5, B 8, B-sig 0, B-sp 20, C 4.
+- **Cost.** It slightly flatters the arms that make extreme predictions. The
+  writeup reports the counts. As a sensitivity check, log loss is repeated with
+  limits of 0.001 and 0.999. If that changes which arm is better, the writeup says
+  so and calls the comparison unsettled.
+
+**Change 2: the benchmark for (a) on 2025.**
+
+- **Reason.** The test for (a) needs a blend "fit on earlier data" and is read
+  mainly on 2025, but Kalshi has no MLB games before 2025-04-16. The plan didn't
+  say what earlier data to use.
+- **Rule.** For each month from June to September 2025, fit the blend on all 2025
+  games before that month and apply it to that month. The test for (a) uses only
+  those months, for both the flagged set and the all-games check.
+- **Cost.** April and May drop out of this one test, and the June blend is fit on
+  about six weeks of games.
+- **Unchanged.** Step 7 still fits on all of 2025 and scores 2026 once.
