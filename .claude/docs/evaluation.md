@@ -11,6 +11,9 @@ file holds the reasoning behind them.
 | `models/temporal_eval_2025.json` | Train 2019, 2021–2024 → score 2025 blind; metrics, synthetic-market backtest, `market_efficiency_sweep`, `break_even_alpha` | `python -m mlb_win_probability.temporal_eval --holdout-season 2025` |
 | `models/temporal_eval_2026.json` | Same, 2026 partial-season holdout | `--holdout-season 2026` |
 | `models/live_grading.json` | Published `outputs/edges_*.csv` graded against real final scores at real bookmaker odds; all bets + `high_confidence` subset | `python scripts/grade_live.py` |
+| `analysis/results_2025.json` | Causes (a) to (d) on 2025, as-of-date inputs, day bootstrap | `python analysis/evaluate_2025.py` |
+| `analysis/results_walk_forward.json` | Cause (e): logistic vs XGBoost recipe, 2022 to 2024 | `python analysis/walk_forward.py` |
+| `analysis/results_2026.json` | Single 2026 scoring: model vs Kalshi vs blend | never; scored once |
 | `models/metrics_*.json` | Production model, **random 80/20 split** — contaminated, never quote as out-of-sample | `model.save_model` |
 
 ## Two distinct defects — never write "leakage" unqualified
@@ -51,15 +54,18 @@ real market.
 - **Ungraded rows:** doubleheader matchups (no game number in the edge CSV;
   `features.py` cross-joins starters on doubleheaders), postponed games, and
   postseason games.
-- **Mechanism unresolved.** Two candidates both fit:
-  (a) adverse selection — flagging max model/market divergence selects the
-  model's largest residuals; (b) train/serve skew from the team-stat
-  look-ahead. Separating them requires roadmap item 1 (time-matched team stats)
-  then re-grading. Neither is evidence about market efficiency.
+- **Causes tested** in `analysis/` under rules set in `analysis/PLAN.md`. (a) winner's
+  curse, (b) team-stat skew, (c) isotonic bands and (d) the pitcher data gap are not
+  supported. (e) overfitting is suggestive. Say "not supported", never "ruled out".
+  The Arizona and doubleheader bugs together did cost log loss in both seasons.
 
-## No market baseline
+## Market baseline
 
-No historical odds in the repo (`data/raw/odds_2025-07-01.csv` is header-only;
-Odds API history needs a paid plan). No de-vigging anywhere —
-`win_probability.market_implied_prob()` returns raw vig-inclusive probability and
-only drives the `high_confidence` display flag.
+Kalshi `KXMLBGAME` pregame midpoints, in `analysis/kalshi_{2025,2026}.csv`. No blend
+beats the market alone on 2026 and every model weight's interval includes zero. This
+says nothing about market efficiency. `analysis/` scores one row per game; Arizona is
+left out of comparisons between arms.
+
+The live record still has no fair market price: it holds the best line across books
+for one side only. `win_probability.market_implied_prob()` returns raw vig-inclusive
+probability and only drives the `high_confidence` display flag.

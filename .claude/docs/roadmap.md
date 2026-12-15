@@ -1,21 +1,14 @@
 # Roadmap (priority order)
 
-Items 1 and 2 block any honest performance claim. Do them before anything below.
-Completed-phase history lives in git log, not here.
+Completed-phase history lives in git log, not here. The model-vs-market phase
+(as-of-date stats, Kalshi baseline, causes) is done: see `analysis/PLAN.md`.
 
-1. **Time-matched team stats.** Mirror `pitcher_ingestion.fetch_pitcher_snapshot`
-   for team batting/pitching: snapshot at the four dates per season, commit the
-   files, join each game to its latest preceding snapshot via
-   `_select_snapshot_date`. Removes the team-stat look-ahead *and* the train/serve
-   skew. Then retrain and re-grade the published history — that is what
-   separates live-overconfidence mechanism (a) from (b) (see `evaluation.md`).
-2. **Real-odds baseline.** Historical lines from The Odds API
-   (`GET /v4/sports/baseball_mlb/odds-history?date=...`, paid plan; free tier
-   401s). De-vig by normalizing both sides to sum to 1; compare log loss / Brier
-   against the model on the same games. Cache like other raw data.
-3. **Fix selection, not just calibration.** Aggregate calibration is fine; the
-   flagged subset is badly calibrated. Find a selection rule that doesn't select
-   on the model's own residuals, or drop flagging and ship the probability alone.
-   After item 1.
-4. **More features** (rest days, travel, park factors, weather). Only after
-   item 1 — until then, apparent lift can't be told apart from look-ahead.
+1. **v1 through 2027, unchanged.** Required by PLAN.md's 2027 rule. Don't fix the CI
+   retrain bug or the Arizona bug in the live pipeline: that would change the model
+   under test.
+2. **v2, as its own phase with its own written plan.** Start from logistic regression
+   on the as-of-date inputs in `analysis/`. Candidate inputs: prior-season numbers for
+   pitchers and teams with little history, confirmed lineups, bullpen use, ballpark,
+   rest. Develop on 2019 to 2025 only, lock before Opening Day 2027, and log
+   predictions beside v1 without flagging bets. Goal: beat a constant clearly and
+   close the gap to the market, not beat it.
