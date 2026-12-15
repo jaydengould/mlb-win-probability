@@ -1,0 +1,66 @@
+# Data sources, joins, and schemas
+
+Read when touching ingestion, `training_data.py`, `features.py`, or anything
+that consumes stats columns.
+
+## Team stats (`stats_ingestion.fetch_stats`) — schema depends on source
+
+FanGraphs (pybaseball) first, MLB Stats API fallback. `data_source` column records
+which (`"fangraphs"` / `"mlb_api"`) and is dropped before modeling.
+
+- Always present: `team_abbr, bat_avg, obp, slg, ops, runs_per_game, era, whip, k_per_9, bb_per_9`
+- FanGraphs only: `w_oba, bat_wrc_plus, fip`
+- MLB API only: `fip_computed` = `(13*HR + 3*BB - 2*K) / IP + 3.15`
+
+Guard source-specific columns with `col in df.columns`. `features.py` doesn't
+check — its prefix-rename loop carries whatever exists.
+
+## Team name / abbreviation mapping
+
+- `stats_ingestion.ODDS_NAME_TO_ABBR` — Odds API full names → abbr (inference).
+- `rolling_stats.HISTORICAL_NAME_TO_ABBR` — MLB schedule names (incl. legacy:
+  Cleveland Indians, Florida Marlins, Devil Rays, Expos) → **current** abbr
+  (Oakland → `ATH`). Re-exported from `training_data` for back-compat.
+- FanGraphs normalization: `WSN→WSH`, `KCR→KC`, `TBR→TB`.
+- `training_data._LEGACY_ABBR_NORMALIZE = {"OAK": "ATH"}` for pre-2025 stats.
+- Unmapped teams: warn and drop the row, never raise.
+
+## Training set join (`training_data._build_season`, per season)
+
+1. `load_cached_historical(season)` (raises if missing: "run fetch_historical first")
+2. Team stats from `fetch_stats(date(season, 9, 28))` — end-of-season (**the look-ahead**, see `evaluation.md`)
+3. Join stats twice with `home_` / `away_` prefix; add `season`
+4. Rolling stats via `compute_rolling_stats` (shift-1, window 15, season-only lookback; NaN early season)
+5. Pitcher snapshots: `_PITCHER_SNAPSHOT_MONTH_DAYS = [(4,30),(6,1),(7,31),(9,28)]`;
+   each game → latest snapshot strictly before `game_date` (`_select_snapshot_date`);
+   pre-snapshot games get NaN. Sept 28 falls back to `fetch_pitcher_stats` if no file.
+6. Pitcher join on starter name with `home_sp_` / `away_sp_` prefix; pitchers
+   under `MIN_PITCHER_IP` excluded (NaN)
+7. Concat → `data/processed/training_{min}-{max}.csv`
+
+Inference (`features.build_features`) mirrors this with live odds, latest stats,
+`latest_rolling_stats` (no shift), and `fetch_probable_starters` (live, uncached).
+Any mismatch between the two paths is train/serve skew — keep them in lockstep.
+
+## Seasons
+
+`historical_ingestion._HISTORICAL_SEASONS` and `feedback._TRAINING_SEASONS`
+exclude **2020** (60-game season). The notebook keeps its own `seasons` list —
+update all three together.
+
+## Caching and what's committed
+
+Every stage caches to a dated file and is cache-first; `force=True` bypasses.
+`data/raw/*` and `data/processed/` are gitignored **except**
+`data/raw/historical_*.csv` and `data/raw/pitcher_snapshot_*.csv` (committed —
+CI and the feedback loop depend on them). `models/` and `outputs/` are committed.
+Adding a new column to historical CSVs requires re-fetching with `force=True`.
+
+## Workflows (`.github/workflows/`)
+
+- `daily.yml` — 13:30 UTC: run pipeline → copy edges to `outputs/` (header-only
+  CSV when empty; header must match current `select_flagged_games` columns) →
+  feedback loop (retrain every `RETRAIN_THRESHOLD` new games) → regenerate
+  `docs/index.html` → commit as bot.
+- `snapshot.yml` — pitcher snapshots Apr 30 / Jun 1 / Jul 31; `workflow_dispatch` to backfill.
+- `ci.yml` — pytest on push/PR.
