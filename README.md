@@ -21,8 +21,8 @@ I worked out why.**
 *Drawn by [analysis/main_chart.py](analysis/main_chart.py). The blend shown is the
 best of the three tested.*
 
-The pipeline still runs every day and commits its predictions to `outputs/` before
-the games are played. **[Live dashboard](https://jaydengould.github.io/mlb-win-probability/)**
+During the season, the pipeline runs every day and commits its predictions to
+`outputs/` before the games are played. **[Live dashboard](https://jaydengould.github.io/mlb-win-probability/)**
 
 ## Model against market
 
@@ -196,7 +196,7 @@ original holdout metrics.
 
 ## Model
 
-This is the original model (v1), which still runs daily. It was trained on 15,837 rows
+This is the original model (v1), the one that runs live. It was trained on 15,837 rows
 from 2019 and 2021 to 2026 (2020 left out as a 60-game season). Rows are not quite
 games: doubleheaders repeat and Arizona is missing, as described above.
 

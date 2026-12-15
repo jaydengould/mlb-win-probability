@@ -22,8 +22,7 @@ python -m mlb_win_probability.generate_site        # rebuild docs/index.html
 1. **Cite files, never prose.** Every number in README/docs must come from
    `models/temporal_eval_{2025,2026}.json`, `models/live_grading.json`,
    `models/metrics_*.json`, `analysis/results_*.json`, or
-   `data/processed/training_2019-2026.csv`. Don't
-   hard-code numbers into CLAUDE.md or `.claude/docs/` — they go stale daily.
+   `data/processed/training_2019-2026.csv`. Don't hard-code numbers into CLAUDE.md or `.claude/docs/` — they go stale daily.
 2. **The market baseline is Kalshi, in `analysis/` only.** The finding is that these
    models add nothing detectable to it. Never claim the market is efficient or that
    vig was the binding constraint. The live record still has no de-vigged price.
@@ -38,7 +37,7 @@ python -m mlb_win_probability.generate_site        # rebuild docs/index.html
    `roi_se_day_clustered` in `models/live_grading.json`). The selected-subset
    calibration failure is decisive. Don't call the ROI a demonstrated loss.
 
-Full reasoning, mechanisms (a)/(b), artifact table → `.claude/docs/evaluation.md`.
+Full reasoning, causes (a) to (e), artifact table → `.claude/docs/evaluation.md`.
 
 ## Conventions
 
@@ -81,8 +80,8 @@ Full reasoning, mechanisms (a)/(b), artifact table → `.claude/docs/evaluation.
 | Need | File |
 |---|---|
 | Evaluation detail, defect mechanisms, regen commands | `.claude/docs/evaluation.md` |
-| Stats schemas by source, team-name maps, training join flow, cached vs committed data, workflows | `.claude/docs/data-and-features.md` |
-| Prioritized next work | `.claude/docs/roadmap.md` |
+| Stats schemas, known v1 bugs, `analysis/` inputs and caches, team-name maps, training join flow, workflows | `.claude/docs/data-and-features.md` |
+| Prioritized next work, 2027 pre-season checklist | `.claude/docs/roadmap.md` |
 | Model-vs-market rules and amendments. 2026 is scored once: never rerun or retune on it | `analysis/PLAN.md` |
 | Old design specs / plans (historical, may be stale) | `docs/superpowers/` |
 

@@ -25,8 +25,9 @@ file holds the reasoning behind them.
    from `fetch_stats(date(season, 9, 28))`, so every row (holdout included)
    carries the finished season's team performance. The temporal holdout does
    **not** remove this. 2025 holdout beats a no-input constant by only ~0.006
-   log loss — the look-ahead could account for all of it. Treat holdout
-   numbers as an upper bound, not measured skill. 2026 partial holdout is worse
+   log loss. Measured since: scored on as-of-date stats, the same model loses to
+   a constant (`analysis/results_2025.json`, arm A). Treat holdout numbers as an
+   upper bound, not skill. 2026 partial holdout is worse
    than its constant.
 
 The same look-ahead causes **train/serve skew**: live inference in May–August

@@ -37,6 +37,21 @@ game logs and counting each game from the day it was finished.
 - The MLB API `schedule` endpoint ignores `gameType`: filter on each game's own
   `gameType`.
 
+## `analysis/` inputs and caches
+
+`asof_stats.py` (team stats), `game_inputs.py` (games, pitchers, recent form) and
+`kalshi_prices.py` (market) build everything from games finished before each day.
+Reuse them for v2. Run scripts from the repo root with `python3`.
+
+- Downloads cache to `data/raw/{gamelogs,games,pitcher_lines}_{season}.csv` and
+  `data/raw/kalshi/`. All are gitignored, so they exist only on the machine that
+  fetched them. Don't delete them: Kalshi took most of an hour.
+- Kalshi answers 429 when asked in parallel. Keep it to one request at a time; a
+  rerun resumes from the cache.
+- The MLB API returns occasional 503s. `game_inputs._get` retries.
+- `arms.py` also needs v1's gitignored `stats_{season}-09-28.csv` files.
+- Match pitchers by MLB id, not name. Suspended games count from the day they finish.
+
 ## Historical game files miss rain-shortened games
 
 `historical_ingestion` keeps only `status == "Final"`, so official games
