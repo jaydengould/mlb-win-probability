@@ -257,3 +257,14 @@ is unchanged.
 
 Five arms means more comparisons, so more chance that one looks good by luck. The
 writeup reports all of them.
+
+### Correction to Amendment 2 (2026-12-15, while building step 5)
+
+Amendment 2 says nearly all live pitcher stats were filled, based on 05-18 and
+05-26. Those two files were saved before v1 added its 30-inning minimum at midday
+on 05-26. After that, live blanked pitchers below 30 innings, as our scoring does,
+and 551 of the 608 published picks come from after that date. So the gap is real
+but smaller than Amendment 2 implies: home starter stats are filled in 32% of v1's
+2019 to 2024 training rows and in 68% of scored 2025 games. Cause (d), arm B-sp and
+the test for it are unchanged. Only coverage had been looked at when this was
+written, not how well any arm did.
