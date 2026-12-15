@@ -30,8 +30,9 @@ python -m mlb_win_probability.generate_site        # rebuild docs/index.html
    vs "team-stat look-ahead" (all holdouts). Never write "leakage" unqualified.
 5. **Synthetic-market ROI** (−110/−110 uninformed counterparty) is a sanity
    check only. Quote it with that label or drop it.
-6. **Live ROI is not significant** (~1.4 SE); the selected-subset calibration
-   failure is. Don't call the ROI a demonstrated loss.
+6. **Live ROI is weak evidence at most** (about 2 day-clustered SE; read
+   `roi_se_day_clustered` in `models/live_grading.json`). The selected-subset
+   calibration failure is decisive. Don't call the ROI a demonstrated loss.
 
 Full reasoning, mechanisms (a)/(b), artifact table → `.claude/docs/evaluation.md`.
 

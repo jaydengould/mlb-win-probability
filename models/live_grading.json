@@ -1,30 +1,38 @@
 {
-  "generated_on": "2026-09-04",
+  "generated_on": "2026-12-14",
   "source": "outputs/edges_*.csv graded against final scores from data/raw/historical_*.csv",
   "all": {
-    "n_bets": 420,
+    "n_bets": 569,
     "date_range": [
       "2026-05-19",
-      "2026-09-02"
+      "2026-09-27"
     ],
-    "win_rate": 0.4476,
-    "roi": -7.24,
-    "sharpe": -0.0685,
-    "max_drawdown": 3413.89,
-    "mean_model_prob_on_flagged_bets": 0.6589,
-    "realized_win_rate": 0.4476
+    "win_rate": 0.4429,
+    "roi": -9.03,
+    "sharpe": -0.0862,
+    "max_drawdown": 5741.05,
+    "mean_model_prob_on_flagged_bets": 0.6746,
+    "realized_win_rate": 0.4429,
+    "n_days": 124,
+    "roi_se_day_clustered": 0.0434,
+    "calibration_gap": -0.2317,
+    "calibration_gap_se_day_clustered": 0.0214
   },
   "high_confidence": {
-    "n_bets": 109,
+    "n_bets": 194,
     "date_range": [
       "2026-05-29",
-      "2026-09-02"
+      "2026-09-27"
     ],
-    "win_rate": 0.3761,
-    "roi": -18.6,
-    "sharpe": -0.1726,
-    "max_drawdown": 3173.82,
-    "mean_model_prob_on_flagged_bets": 0.7223,
-    "realized_win_rate": 0.3761
+    "win_rate": 0.3969,
+    "roi": -15.0,
+    "sharpe": -0.1394,
+    "max_drawdown": 5522.24,
+    "mean_model_prob_on_flagged_bets": 0.7435,
+    "realized_win_rate": 0.3969,
+    "n_days": 86,
+    "roi_se_day_clustered": 0.0737,
+    "calibration_gap": -0.3466,
+    "calibration_gap_se_day_clustered": 0.0336
   }
 }

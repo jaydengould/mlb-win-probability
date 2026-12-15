@@ -9,14 +9,13 @@ pipeline and a published prediction history.
 
 The model is an XGBoost classifier over team, rolling-form, and starting-pitcher
 features, post-hoc calibrated with isotonic regression. A GitHub Actions
-workflow retrains, scores each morning's slate, and commits the predictions to
-`outputs/` — 106 dated CSVs covering 2026-05-19 through 2026-09-04 at the time of
-writing, of which the graded record below ends 2026-09-02 (the results cache
-`data/raw/historical_2026.csv`, refreshed by the same workflow, currently ends
-2026-09-02, so the predictions published for 2026-09-03 and 2026-09-04 have no
-final scores to grade against yet). Every prediction in that directory was
-published before the games were played, which is what makes the live record
-gradeable at all.
+workflow scores each day's slate and commits the predictions to
+`outputs/`: 165 dated CSVs covering 2026-05-19 through 2026-11-02. The graded
+record below covers the regular season, 2026-05-19 through 2026-09-27 (the
+results cache `data/raw/historical_2026.csv` holds regular-season games only, so
+the handful of postseason predictions are not graded). Every prediction in that
+directory was published before the games were played, which is what makes the
+live record gradeable at all.
 
 Evaluation is a temporal holdout: train on 2019–2024, score the full 2025 season
 blind. Section [Evaluation](#evaluation) reports what that showed, including the
@@ -101,41 +100,58 @@ Corroborating evidence: the 2026 partial holdout
 home-win rate 0.5284) scores **0.6926** log loss on the same games. On that
 holdout the model is *worse* than predicting the base rate for every game.
 
+That holdout is narrower than its name suggests. The 2026 rows in
+`data/processed/training_2019-2026.csv` cover only 2026-03-25 through
+2026-05-25, because the training set was built on 2026-05-26. Their team stats
+are also not end-of-season: `stats_ingestion.fetch_stats()` ignores its date
+argument and returns season-to-date stats as of the moment it runs, so the
+cached "2026-09-28" file actually holds stats as of 2026-05-26. Those rows
+therefore carry partial-season team stats, much like live inference did.
+
 ### Live record
 
 `scripts/grade_live.py` grades every prediction published in `outputs/` against
-real final scores, using the real bookmaker odds the pipeline saw that morning.
-No re-scoring, no synthetic market. Results are written to
-`models/live_grading.json`.
+real final scores, using the bookmaker odds the pipeline saw when it ran. Those
+odds are the best (highest) line across the books The Odds API returned, not a
+consensus price, and only the flagged side's line was saved. No re-scoring, no
+synthetic market. Results are written to `models/live_grading.json`.
 
-From `models/live_grading.json` (420 graded bets, 2026-05-19 through
-2026-09-02; 32 of 452 published bets dropped as unresolved or ambiguous
-doubleheaders):
+From `models/live_grading.json` (569 graded bets over 124 days, 2026-05-19
+through 2026-09-27, the end of the regular season). 608 rows were published; 39
+are not graded:
+
+- **24 on doubleheader matchups.** The edge CSV has no game number, so the
+  grader cannot tell which game of the two a row refers to and drops both.
+  These include the 22 rows where one game was published more than once (see
+  [Prediction history](#prediction-history)).
+- **8 on games that were postponed or cancelled**, so there is no result.
+- **7 postseason games**, which are not in the results cache.
 
 | | All flagged | `high_confidence` subset |
 |---|---|---|
-| n bets | 420 | 109 |
-| Mean model probability | 0.6589 | 0.7223 |
-| Realized win rate | 0.4476 | 0.3761 |
-| ROI | −7.24% | −18.60% |
-| Sharpe (per bet) | −0.0685 | −0.1726 |
-| Max drawdown | $3,413.89 | $3,173.82 |
+| n bets | 569 | 194 |
+| Days with a bet | 124 | 86 |
+| Mean model probability | 0.6746 | 0.7435 |
+| Realized win rate | 0.4429 | 0.3969 |
+| Calibration gap (realized minus predicted) | −0.2317 (SE 0.0214) | −0.3466 (SE 0.0336) |
+| ROI | −9.03% (SE 4.34 pts) | −15.00% (SE 7.37 pts) |
+| Sharpe (per bet) | −0.0862 | −0.1394 |
+| Max drawdown | $5,741.05 | $5,522.24 |
 
-**The ROI is not statistically distinguishable from zero.** At n=420 the
-standard error on the mean per-bet return is about 5.2 percentage points, so
-−7.24% is roughly 1.4 standard errors from zero. This sample cannot tell a
-losing strategy from a break-even one.
+Standard errors are clustered by day: bets on the same day share weather, news
+and line moves, so they are not independent, and treating each bet as its own
+draw would overstate the precision.
+
+**The ROI is weak evidence of a loss, not a demonstrated one.** −9.03% is about
+2.1 standard errors below zero. That clears the usual 5% bar only narrowly, and
+it is one of several numbers examined after the fact, so it should not be read
+as a confirmed loss. An earlier version of this README, at 420 bets, put it at
+1.4 standard errors.
 
 **The calibration failure is decisive.** Mean model probability on flagged bets
-is 0.6589 against a realized 0.4476. At n=420 the standard error on a proportion
-is about 2.4 points, making the 21.1-point gap roughly **8.7 standard errors**.
-The model is badly overconfident on exactly the games it selects.
-
-That z uses the raw count of 420. The bets are not fully independent — they are
-drawn from 29 teams over 107 days, and the same teams recur, so the effective
-sample is smaller than 420 and the true z is below 8.7. The gap is large enough
-that no plausible correction for that dependence brings it near a conventional
-significance threshold.
+is 0.6746 against a realized 0.4429. The 23.2-point gap is about **11
+day-clustered standard errors**. The model is badly overconfident on exactly the
+games it selects.
 
 #### Two candidate mechanisms, not separable here
 
@@ -158,8 +174,8 @@ rates are noisier and more extreme than settled end-of-season rates, so the mode
 reads ordinary teams as unusually good or bad and overstates its confidence. This
 predicts overconfidence, and predicts it worsening where the inputs are most
 extreme — consistent with the `high_confidence` slice being the worse one
-(0.7223 predicted against 0.3761 realized, a 34.6-point gap against the
-21.1-point gap on the full flagged set).
+(0.7435 predicted against 0.3969 realized, a 34.7-point gap against the
+23.2-point gap on the full flagged set).
 
 Separating (a) from (b) requires retraining on as-of-date team stats and
 re-grading. Until that happens, the calibration failure is established and its
@@ -204,9 +220,9 @@ measurement of any real market.
   look-ahead** (end-of-season team features inside the test season) means the
   holdout metrics are upper bounds. This is a separate defect from the
   **random-split temporal leakage** in the production model's metrics.
-- It does not show the strategy is unprofitable at a level the sample can
-  support. The negative ROI is within noise; only the calibration failure is
-  statistically decisive.
+- It does not firmly show the strategy is unprofitable. The negative ROI is
+  about 2 day-clustered standard errors below zero, which is weak evidence at
+  most; only the calibration failure is statistically decisive.
 - It does not identify *why* the model is overconfident on flagged games. Two
   mechanisms — adverse selection on residuals, and train/serve skew on team
   stats — both predict the observed pattern, and the repo cannot separate them.
@@ -307,8 +323,21 @@ GitHub's hosted runners.
   no flagged games still write a header-only file, so every run leaves a commit
   and the prediction history has no silent gaps.
 - **Feedback loop:** `feedback.run_feedback_loop()` refreshes the current
-  season's results and retrains once 15 new games have accumulated
-  (`config.RETRAIN_THRESHOLD`), committing the new model artifacts.
+  season's results and is meant to retrain once 15 new games have accumulated
+  (`config.RETRAIN_THRESHOLD`). **In practice the retrain has never succeeded in
+  CI.** On a fresh runner there is no cached stats file, so
+  `stats_ingestion.fetch_stats()` returns the MLB Stats API's batting rates as
+  strings (`".245"`), and XGBoost rejects them. The error is caught and logged as
+  `Retrain failed`, and the step is `continue-on-error`, so the run still shows
+  green. Locally the stats come from a cached CSV, which parses them as numbers,
+  so the bug never appeared there. As a result every published prediction came
+  from one of two hand-trained models: `xgb_2026-05-12` for the first six output
+  files (2026-05-19 through 2026-05-26) and `xgb_2026-05-26` for everything
+  after. This is read from which model file existed in each daily commit's
+  parent.
+- **Run time:** the cron asks for 13:30 UTC, but GitHub's scheduler delayed most
+  runs to between 14:00 and 19:00 UTC, and a few ran around midnight UTC. Games
+  that had already started when the run happened were excluded.
 - **Dashboard:** regenerates and commits `docs/index.html`.
 - **Job summary:** writes the day's table to `$GITHUB_STEP_SUMMARY`.
 - **Secret required:** `ODDS_API_KEY` in repo Settings → Secrets → Actions.
@@ -323,8 +352,16 @@ transient 503 should not orphan a day's output.
 ## Prediction history
 
 `outputs/` holds every published prediction, committed by the workflow before
-the games were played: 106 files, `edges_2026-05-19.csv` through
-`edges_2026-09-04.csv`, 452 flagged bets total. GitHub renders them as tables.
+the games were played: 165 files, `edges_2026-05-19.csv` through
+`edges_2026-11-02.csv`, 608 flagged rows total. GitHub renders them as tables.
+
+**Known defect: doubleheaders.** `features.build_features()` joins probable
+starters on (home team, away team) only. On a doubleheader day the two games
+and the two pairs of starters cross-join, so each game is scored under both
+pairings and can appear twice with different probabilities. On 2026-05-24 the
+same Orioles-Tigers game was flagged on both sides (home at 0.70, away at 0.82).
+22 published rows are affected; all fall on doubleheader matchups, which the
+grader drops.
 This is what `scripts/grade_live.py` grades, and the reason the live record is a
 record rather than a re-simulation.
 
@@ -391,7 +428,7 @@ to a baseline that does not exist in the real world.
 
 `high_confidence=True` marks games with `EV > 0.40` and a model/market
 probability gap above 0.15. On the live record this flag selects a *worse*
-subset (37.6% realized vs 44.8% overall).
+subset (39.7% realized vs 44.3% overall, from `models/live_grading.json`).
 
 ## Project Structure
 
@@ -432,7 +469,7 @@ docs/index.html              # deployed dashboard
 pytest tests/ -v
 ```
 
-232 tests across 16 modules — unit tests for each ingestion stage's parsing and
+234 tests across 17 modules — unit tests for each ingestion stage's parsing and
 caching, the EV and Kelly primitives, the temporal split, the backtest
 accounting, and integration tests that run the pipeline end to end against
 mocked APIs. Run on every push by `.github/workflows/ci.yml`.

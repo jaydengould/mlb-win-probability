@@ -42,8 +42,15 @@ real market.
 - **Decisive:** calibration failure on the *selected* subset — mean `model_prob`
   on flagged bets sits far above realized win rate (many SEs), stable as n grew.
   The `high_confidence` badge selects a *worse* subset than all flagged bets.
-- **Not decisive:** ROI. It has stayed ~1.4 SE below zero. Never present it as a
-  demonstrated loss.
+- **Not decisive:** ROI. About 2 SE below zero once standard errors are
+  clustered by day (`roi_se_day_clustered`), post hoc. Weak evidence at most;
+  never present it as a demonstrated loss.
+- **Model provenance:** the CI retrain has never succeeded (string dtypes from
+  the MLB Stats API on a cache miss), so all picks came from `xgb_2026-05-12`
+  (first six output files) or `xgb_2026-05-26`. See README, Automation.
+- **Ungraded rows:** doubleheader matchups (no game number in the edge CSV;
+  `features.py` cross-joins starters on doubleheaders), postponed games, and
+  postseason games.
 - **Mechanism unresolved.** Two candidates both fit:
   (a) adverse selection — flagging max model/market divergence selects the
   model's largest residuals; (b) train/serve skew from the team-stat
