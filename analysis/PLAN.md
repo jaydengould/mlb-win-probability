@@ -352,3 +352,21 @@ reported as written. Separately, if on 2026 the interval for L's blend weight
 excludes zero and L's blend beats the market alone on log loss, with an interval
 that excludes zero, L is locked and run alongside v1 in 2027. Because L was found
 after the fact, 2027 would be its first clean test.
+
+## Clarifications before scoring 2026 (2026-12-15)
+
+Written after the step 7 code was tried on 2025 with no estimates printed, and
+before any 2026 prediction existed.
+
+- **L's blend weight (Amendment 4, change 7).** "On 2026 the interval for L's
+  blend weight excludes zero" could mean the weight fit on 2025 or one refit on
+  2026. Both must exclude zero, and L's 2025-fit blend must beat the market alone on
+  2026 log loss with an interval that excludes zero. This is the stricter reading,
+  and it matters because L was found on 2025.
+- **Arm B's blend weight (step 7).** The headline `w_model` is the one fit on 2025,
+  as planned. A weight refit on 2026 is reported next to it and decides nothing.
+- **Blend intervals.** Weight intervals resample the days the weights were fit on.
+  Score intervals resample 2026 days with the blend held fixed.
+- **Cause (a) on 2026.** Uses the blend fit on all of 2025.
+- **Publish-time Kalshi prices** (the "descriptive extra") are done separately,
+  after scoring. They are not a test.

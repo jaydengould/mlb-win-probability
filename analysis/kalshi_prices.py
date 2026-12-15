@@ -1,4 +1,4 @@
-"""Step 6 input: the Kalshi pregame home-win probability for 2025 single games.
+"""Steps 6 and 7 input: the Kalshi pregame home-win probability for single games.
 
 Price: midpoint of the last one-minute candle ending at least 5 minutes before
 scheduled first pitch and within the final hour, for each team's market, then
@@ -6,9 +6,10 @@ normalized so the two sum to 1 (analysis/PLAN.md). Doubleheaders are excluded
 and 2025 starts on 04-16. Games are matched by date and teams with the step 2
 probe's code; Kalshi's settlement is checked against the MLB result.
 
-Run from the repo root:  python analysis/kalshi_prices.py
-Output: analysis/kalshi_2025.csv. Raw responses are cached in data/raw/kalshi/.
+Run from the repo root:  python analysis/kalshi_prices.py [2025|2026]
+Output: analysis/kalshi_{season}.csv. Raw responses are cached in data/raw/kalshi/.
 """
+import sys
 import time
 from collections import Counter
 from datetime import datetime
@@ -21,8 +22,7 @@ import kalshi_probe as probe
 from asof_stats import ROOT
 from game_inputs import _get, load_games
 
-SEASON, START = 2025, "2025-04-16"
-OUT = ROOT / "analysis" / "kalshi_2025.csv"
+START = {2025: "2025-04-16", 2026: "2026-03-01"}  # 2025: Kalshi's first MLB games
 
 
 def _kalshi(path: str, params: dict) -> dict:
@@ -46,9 +46,9 @@ def home_prob(home_mid: float, away_mid: float) -> float:
     return home_mid / (home_mid + away_mid)
 
 
-def first_pitches() -> dict[int, datetime]:
+def first_pitches(season: int) -> dict[int, datetime]:
     """Scheduled first pitch per game, from its original schedule listing."""
-    schedule = _get("schedule", {"sportId": 1, "startDate": f"{SEASON}-03-01", "endDate": f"{SEASON}-11-30"})
+    schedule = _get("schedule", {"sportId": 1, "startDate": f"{season}-03-01", "endDate": f"{season}-11-30"})
     out: dict[int, datetime] = {}
     for day in schedule["dates"]:
         for g in day["games"]:
@@ -80,14 +80,14 @@ def price(game, events: pd.DataFrame, when: datetime | None) -> dict:
                   "home_mid": mids[0], "away_mid": mids[1], "market_home": round(home_prob(*mids), 6)}
 
 
-def main() -> None:
-    games = load_games(SEASON)
-    games = games[(games["game_date"].astype(str) >= START) & ~games["doubleheader"]]
-    events, when = probe.all_events(), first_pitches()
+def main(season: int) -> None:
+    games = load_games(season)
+    games = games[(games["game_date"].astype(str) >= START[season]) & ~games["doubleheader"]]
+    events, when = probe.all_events(), first_pitches(season)
     df = pd.DataFrame([price(g, events, when.get(g.game_pk)) for g in games.itertuples()])
-    print(len(df), "single games from", START, dict(Counter(df["status"])))
-    df.to_csv(OUT, index=False)
+    print(len(df), "single games from", START[season], dict(Counter(df["status"])))
+    df.to_csv(ROOT / "analysis" / f"kalshi_{season}.csv", index=False)
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 2025)

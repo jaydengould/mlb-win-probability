@@ -95,7 +95,8 @@ def check_recipe_matches_v1(train: pd.DataFrame, features: list[str]) -> None:
     print(f"v1 recipe reproduced: {len(train)} training rows, published 2025 log loss matches")
 
 
-def main() -> None:
+def train_arms() -> tuple[dict[str, pd.DataFrame], list[str]]:
+    """Each arm's training rows (2019 and 2021 to 2024 only) and the feature list."""
     parts = {"A": [], "B": [], "B_sp": [], "C": []}
     for season in TRAIN_SEASONS:
         v1 = v1_rows(season)
@@ -109,8 +110,13 @@ def main() -> None:
     train["B_sig"], train["L"] = train["B"], train["C"]
     features = [c for c in train["A"] if c not in NON_FEATURE_COLS]
     check_recipe_matches_v1(train["A"], features)
+    return train, features
 
-    games = gi.clean_rows(SCORE_SEASON)
+
+def predict(season: int) -> pd.DataFrame:
+    """Every arm's prediction for every game of a season after the training seasons."""
+    train, features = train_arms()
+    games = gi.clean_rows(season)
     out = games[["game_pk", "game_date", "home_abbr", "away_abbr", "doubleheader", "home_win"]].copy()
     # Arms are compared only on games v1 could have scored (Amendment 1).
     out["shared"] = ~games[["home_abbr", "away_abbr"]].eq("ARI").any(axis=1)
@@ -120,11 +126,16 @@ def main() -> None:
         out[f"p_{arm}"] = model.predict_proba(games[features])[:, 1].round(6)
         print(f"{arm:6} {len(rows):6} training rows, home starter stats filled: "
               f"{rows['home_sp_era'].notna().mean():.0%}")
-    print(f"{SCORE_SEASON}  {len(games):6} games scored, home starter stats filled: "
+    print(f"{season}  {len(games):6} games scored, home starter stats filled: "
           f"{games['home_sp_era'].notna().mean():.0%}")
     if out.isna().any(axis=None) or out["game_pk"].duplicated().any():
         raise RuntimeError("Missing or duplicated predictions")
-    out.sort_values(["game_date", "game_pk"]).to_csv(OUT, index=False)
+    return out.sort_values(["game_date", "game_pk"])
+
+
+def main() -> None:
+    out = predict(SCORE_SEASON)
+    out.to_csv(OUT, index=False)
     print(f"Wrote {len(out)} games ({out['shared'].sum()} shared) to {OUT.relative_to(ROOT)}")
 
 

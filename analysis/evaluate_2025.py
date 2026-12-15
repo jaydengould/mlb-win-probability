@@ -16,6 +16,7 @@ from game_inputs import load_games
 from mlb_win_probability.config import EV_THRESHOLD
 
 ARMS = ["A", "B", "B_sig", "B_sp", "C"]
+PAIRS = [("A", "B"), ("B", "B_sig"), ("B", "B_sp"), ("B_sp", "C")]
 LIMIT, LOOSE_LIMIT = 0.01, 0.001
 DRAWS, SEED = 2000, 20261215
 TEST_MONTHS = (6, 7, 8, 9)
@@ -99,10 +100,10 @@ def intervals(stat, w_iter, n):
             for k, v in point.items()}
 
 
-def all_games_stats(df, base_rate):
+def all_games_stats(df, base_rate, arms=ARMS, pairs=PAIRS):
     y = df["home_win"].to_numpy()
-    P = {a: clip(df[f"p_{a}"].to_numpy()) for a in ARMS}
-    loose = {a: clip(df[f"p_{a}"].to_numpy(), LOOSE_LIMIT) for a in ARMS}
+    P = {a: clip(df[f"p_{a}"].to_numpy()) for a in arms}
+    loose = {a: clip(df[f"p_{a}"].to_numpy(), LOOSE_LIMIT) for a in arms}
 
     def stat(w):
         s = {"constant.log_loss": log_loss(np.full(len(y), base_rate), y, w),
@@ -113,7 +114,7 @@ def all_games_stats(df, base_rate):
             s[f"{a}.mean_minus_realized"] = np.average(p - y, weights=w)
             s[f"{a}.intercept"], s[f"{a}.slope"] = calibration(p, y, w)
             s[f"{a}.log_loss_vs_constant"] = s[f"{a}.log_loss"] - s["constant.log_loss"]
-        for worse, better in (("A", "B"), ("B", "B_sig"), ("B", "B_sp"), ("B_sp", "C")):
+        for worse, better in pairs:
             pair = f"{worse}_to_{better}"
             # Positive means the second arm is better.
             s[f"{pair}.slope_closer_to_1"] = abs(s[f"{worse}.slope"] - 1) - abs(s[f"{better}.slope"] - 1)
@@ -124,15 +125,15 @@ def all_games_stats(df, base_rate):
     return intervals(stat, day_weights(df["game_date"], DRAWS), len(df))
 
 
-def flagged_stats(df):
+def flagged_stats(df, arms=ARMS, pairs=PAIRS):
     y, market = df["home_win"].to_numpy(), clip(df["market_home"].to_numpy())
-    P = {a: clip(df[f"p_{a}"].to_numpy()) for a in ARMS}
+    P = {a: clip(df[f"p_{a}"].to_numpy()) for a in arms}
 
     def stat(w):
         s = {}
         for a, p in P.items():
             s |= {f"{a}.{k}": v for k, v in flagged_summary(p, market, y, w).items() if k != "n"}
-        for worse, better in (("A", "B"), ("B", "B_sig"), ("B", "B_sp"), ("B_sp", "C")):
+        for worse, better in pairs:
             s[f"{worse}_to_{better}.overconfidence_drop"] = (
                 s[f"{worse}.overconfidence"] - s[f"{better}.overconfidence"])
         return s
