@@ -1,0 +1,119 @@
+{
+ "n_inputs": 40,
+ "blank_starters": {
+  "n_games": 14577,
+  "either_starter_blank": 0.4522,
+  "by_month": {
+   "3": 1.0,
+   "4": 0.996,
+   "5": 0.5788,
+   "6": 0.3509,
+   "7": 0.2693,
+   "8": 0.2481,
+   "9": 0.2513,
+   "10": 0.2681
+  }
+ },
+ "2022-2024": {
+  "n_games": 7289,
+  "constant_log_loss": 0.69198,
+  "L_log_loss": 0.68138,
+  "L_over_constant": {
+   "est": 0.0106,
+   "se": 0.00205,
+   "lo": 0.00646,
+   "hi": 0.01461
+  },
+  "starter_stats_worth": {
+   "est": 0.00208,
+   "se": 0.0009,
+   "lo": 0.00033,
+   "hi": 0.00375
+  }
+ },
+ "2022-2025": {
+  "n_games": 9719,
+  "constant_log_loss": 0.69145,
+  "L_log_loss": 0.68176,
+  "L_over_constant": {
+   "est": 0.00969,
+   "se": 0.00174,
+   "lo": 0.00617,
+   "hi": 0.01303
+  },
+  "starter_stats_worth": {
+   "est": 0.00163,
+   "se": 0.00075,
+   "lo": 0.00018,
+   "hi": 0.00315
+  }
+ },
+ "2022": {
+  "n_games": 2430,
+  "constant_log_loss": 0.69098,
+  "L_log_loss": 0.678,
+  "L_over_constant": {
+   "est": 0.01298,
+   "se": 0.00409,
+   "lo": 0.00486,
+   "hi": 0.02097
+  },
+  "starter_stats_worth": {
+   "est": 0.00217,
+   "se": 0.00145,
+   "lo": -0.00057,
+   "hi": 0.00502
+  }
+ },
+ "2023": {
+  "n_games": 2430,
+  "constant_log_loss": 0.69259,
+  "L_log_loss": 0.68322,
+  "L_over_constant": {
+   "est": 0.00937,
+   "se": 0.00365,
+   "lo": 0.00244,
+   "hi": 0.01658
+  },
+  "starter_stats_worth": {
+   "est": 0.0013,
+   "se": 0.00158,
+   "lo": -0.00179,
+   "hi": 0.00427
+  }
+ },
+ "2024": {
+  "n_games": 2429,
+  "constant_log_loss": 0.69237,
+  "L_log_loss": 0.68292,
+  "L_over_constant": {
+   "est": 0.00945,
+   "se": 0.00312,
+   "lo": 0.0036,
+   "hi": 0.01552
+  },
+  "starter_stats_worth": {
+   "est": 0.00277,
+   "se": 0.00147,
+   "lo": -4e-05,
+   "hi": 0.0058
+  }
+ },
+ "2025": {
+  "n_games": 2430,
+  "constant_log_loss": 0.68988,
+  "L_log_loss": 0.68292,
+  "L_over_constant": {
+   "est": 0.00696,
+   "se": 0.0032,
+   "lo": 0.00065,
+   "hi": 0.01312
+  },
+  "starter_stats_worth": {
+   "est": 0.00028,
+   "se": 0.00151,
+   "lo": -0.00257,
+   "hi": 0.00323
+  }
+ }
+}
