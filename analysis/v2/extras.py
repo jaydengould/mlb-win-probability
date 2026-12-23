@@ -13,6 +13,12 @@ Each input has one definition, written before it was scored:
                earlier outing also counts as 7.
                length: outs per start above the league's average start, this season plus
                half of last season, with 5 average starts mixed in
+    platoon    the expected lineup's average left/right edge over the starter, compared
+               with each hitter's usual edge, which his rating already includes. With r
+               the share of starts made by righties (2014, a history-only season):
+               left-handed hitter: 1 - r against a righty, -r against a lefty
+               right-handed hitter: -(1 - r) against a righty, r against a lefty
+               switch hitter, or unknown starter: 0
 
 All inputs are run in order, and one that passes is part of the model for the next.
 
@@ -20,6 +26,7 @@ Run from the repo root:  python3 analysis/v2/extras.py
 Output: analysis/v2/results_extras.json, one entry per input tried
 """
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +34,7 @@ import pandas as pd
 
 import core
 import ratings
+from box_scores import RAW, gi
 from baseline import gain
 
 HERE = Path(__file__).resolve().parent
@@ -62,7 +70,45 @@ def starter_use(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
     return out.assign(d_rest=out["home_rest"] - out["away_rest"], d_length=out["home_length"] - out["away_length"])
 
 
-EXTRAS = {"pen_work": pen_work, "starter_use": starter_use}  # in the plan's order
+def load_hands(player_ids) -> pd.DataFrame:
+    """bats (L, R or S) and throws for each player id. Downloads only players not yet cached."""
+    path = RAW / "player_hands.csv"
+    have = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["player_id", "bats", "throws"])
+    missing = sorted({int(p) for p in player_ids} - set(have["player_id"]))
+    if missing:
+        chunks = [missing[i:i + 100] for i in range(0, len(missing), 100)]
+        with ThreadPoolExecutor(4) as pool:
+            pages = pool.map(lambda c: gi._get("people", {"personIds": ",".join(map(str, c))})["people"], chunks)
+            rows = [{"player_id": p["id"], "bats": p["batSide"]["code"], "throws": p["pitchHand"]["code"]}
+                    for page in pages for p in page]
+        have = pd.concat([have, pd.DataFrame(rows)], ignore_index=True)
+        if gone := set(missing) - set(have["player_id"]):
+            raise RuntimeError(f"No batting or throwing hand for {len(gone)} players: {sorted(gone)[:5]}")
+        have.to_csv(path, index=False)
+    return have.astype({"player_id": int}).set_index("player_id")
+
+
+def platoon_edge(bats: pd.Series, throws: pd.Series, righty_share: float) -> np.ndarray:
+    lefty_hitter = np.where(throws == "R", 1 - righty_share, -righty_share)
+    edge = np.select([bats == "L", bats == "R"], [lefty_hitter, -lefty_hitter], 0.0)
+    return np.where(throws.isin(["L", "R"]), edge, 0.0)
+
+
+def platoon(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
+    hands = load_hands(box["player_id"].unique())
+    first = box[(box["season"] == ratings.HISTORY[0]) & (box["pitch_order"] == 1)]
+    righty_share = float((first["player_id"].map(hands["throws"]) == "R").mean())
+    out = slate[["game_pk"]].reset_index(drop=True)
+    for side, other in (("home", "away"), ("away", "home")):
+        rows = slate[["game_pk", "game_date"]].assign(
+            team_abbr=slate[f"{side}_abbr"], throws=slate[f"{other}_starter_id"].map(hands["throws"]))
+        lineup = ratings.expected_lineups(rows, box)
+        edge = platoon_edge(lineup["player_id"].map(hands["bats"]), lineup["throws"], righty_share)
+        out[f"{side}_platoon"] = out["game_pk"].map(lineup.assign(edge=edge).groupby("game_pk")["edge"].mean())
+    return out.assign(d_platoon=out["home_platoon"] - out["away_platoon"])
+
+
+EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon}  # in the plan's order
 
 
 def verdict(g: pd.DataFrame) -> dict:

@@ -42,6 +42,28 @@ def test_starter_use_knows_only_earlier_outings():
     assert row["away_length"] == 0
 
 
+def test_platoon_edge_is_measured_against_the_hitters_usual_edge():
+    bats = pd.Series(["L", "L", "R", "R", "S", "L"])
+    throws = pd.Series(["R", "L", "R", "L", "L", None])
+    assert np.allclose(extras.platoon_edge(bats, throws, 0.7), [0.3, -0.7, -0.3, 0.7, 0, 0])
+
+
+def test_platoon_faces_the_other_teams_starter(monkeypatch):
+    # AAA bats right, BBB bats left. AAA starts a righty (91), BBB a lefty (92): both have the edge.
+    monkeypatch.setattr(extras, "load_hands", lambda ids: pd.DataFrame(
+        {"bats": ["R"] * 9 + ["L"] * 9 + ["R", "R"], "throws": ["R"] * 18 + ["R", "L"]},
+        index=[*range(1, 10), *range(11, 20), 91, 92]))
+    day = pd.Timestamp("2014-06-10")
+    rows = [(t, p, True, 0) for t, ids in (("AAA", range(1, 10)), ("BBB", range(11, 20))) for p in ids]
+    rows += [("AAA", 91, False, 1), ("BBB", 92, False, 1)]
+    box = pd.DataFrame(rows, columns=["team_abbr", "player_id", "started_lineup", "pitch_order"]).assign(
+        game_pk=1, season=2014, game_date=day - pd.Timedelta(days=1), completed_on=day - pd.Timedelta(days=1))
+    slate = pd.DataFrame({"game_pk": [2], "season": [2014], "game_date": [day], "home_abbr": ["AAA"],
+                          "away_abbr": ["BBB"], "home_starter_id": [91], "away_starter_id": [92]})
+    row = extras.platoon(slate, box).iloc[0]  # half of 2014's starts are by righties here
+    assert (row["home_platoon"], row["away_platoon"], row["d_platoon"]) == (0.5, 0.5, 0)
+
+
 def _games(better_in):
     rng = np.random.default_rng(0)
     g = pd.DataFrame({"season": np.repeat(np.arange(2017, 2024), 200)})
