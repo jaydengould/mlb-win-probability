@@ -5,4 +5,5 @@ Gains are in log loss; positive is better. "SE" is the standard error.
 
 | # | Date | What was tried | Seasons scored | Result | Decision |
 |---|---|---|---|---|---|
-| 0 | 2026-12-22 | Arm L with and without starter stats, before the plan was written | 2022 to 2025 | Starter stats worth 0.0016 (SE 0.0008) | None. Baseline only, saved in `results_baseline.json` |
+| 0 | 2026-12-22 | Arm L with and without starter stats, before the plan was written | 2022 to 2025 | Starter stats worth 0.0016 (SE 0.0008) | None. Baseline only. Results file is in commit 462918d |
+| 0b | 2026-12-22 | The same check with training from 2015 (Amendment 1) | 2017 to 2019, 2021 to 2024 | Starter stats worth 0.0024 (SE 0.0006) | None. Baseline only, in `results_baseline.json` |

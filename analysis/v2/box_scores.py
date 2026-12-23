@@ -1,6 +1,6 @@
 """PLAN_V2 step 2: one row per player per game, from MLB box scores.
 
-Cached in data/raw/boxscores_{season}.csv (gitignored). 2018 and 2020 are only for
+Cached in data/raw/boxscores_{season}.csv (gitignored). 2014 and 2020 are only for
 starting the next season's ratings. 2026 is not downloaded here.
 
 Rows are keyed by game_pk, not date. Join load_games(season) for completed_on, the
@@ -23,7 +23,7 @@ import game_inputs as gi  # noqa: E402
 from asof_stats import HITTING, PITCHING, RAW, load_logs  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SEASONS = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+SEASONS = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
 KEY = ["game_pk", "team_abbr"]
 
 BATTING = {"plateAppearances": "pa", "atBats": "ab", "hits": "h", "doubles": "2b", "triples": "3b",

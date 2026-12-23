@@ -1,7 +1,7 @@
 """PLAN_V2 step 1: the score v2 has to beat.
 
 Arm L (the old 40-input logistic regression) is refit for each season on earlier
-seasons only, then scored on 2022 to 2025. Also measured: what its starter stats
+seasons only (from 2015), then scored on 2017 to 2025, without 2020. Also measured: what its starter stats
 were worth, and how often starter stats are blank. 2026 is not used.
 
 Run from the repo root:  python analysis/v2/baseline.py
@@ -10,6 +10,7 @@ Output: analysis/v2/results_baseline.json
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -22,9 +23,10 @@ import evaluate_2025 as ev  # noqa: E402
 import game_inputs as gi  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-SEASONS = [2019, 2021, 2022, 2023, 2024, 2025]
-SCORED = [2022, 2023, 2024, 2025]
-GROUPS = {"2022-2024": [2022, 2023, 2024], "2022-2025": SCORED} | {str(s): [s] for s in SCORED}
+SEASONS = [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025]
+DEVELOPMENT = [2017, 2018, 2019, 2021, 2022, 2023, 2024]  # Amendment 1
+SCORED = [*DEVELOPMENT, 2025]
+GROUPS = {"2017-2024": DEVELOPMENT, "2022-2024": [2022, 2023, 2024]} | {str(s): [s] for s in SCORED}
 
 
 def game_loss(p, y) -> np.ndarray:
@@ -67,7 +69,8 @@ def blank_starters(games: pd.DataFrame) -> dict:
 
 
 def main() -> None:
-    rows = {s: gi.clean_rows(s) for s in SEASONS}
+    with ProcessPoolExecutor(4) as pool:
+        rows = dict(zip(SEASONS, pool.map(gi.clean_rows, SEASONS)))
     features = [c for c in arms.v1_rows(2019) if c not in arms.NON_FEATURE_COLS]
     pred = predict(rows, features)
     result = {"n_inputs": len(features),

@@ -1,4 +1,55 @@
 {
+ "2014": {
+  "games": 2430,
+  "games_missing": 0,
+  "team_games_without_nine_starters": 0,
+  "team_games_without_starting_pitcher": 0,
+  "duplicate_player_rows": 0,
+  "team_games_runs_differ_from_score": 0,
+  "team_games_listed_starter_differs": 3
+ },
+ "2015": {
+  "games": 2429,
+  "games_missing": 0,
+  "team_games_without_nine_starters": 0,
+  "team_games_without_starting_pitcher": 0,
+  "duplicate_player_rows": 0,
+  "team_games_runs_differ_from_score": 0,
+  "team_games_listed_starter_differs": 12,
+  "team_games_only_in_one_source": 0,
+  "team_game_stats_compared": 63154,
+  "team_game_stats_differ": 19,
+  "pitcher_seasons_compared": 735,
+  "pitcher_seasons_differ": 0
+ },
+ "2016": {
+  "games": 2428,
+  "games_missing": 0,
+  "team_games_without_nine_starters": 0,
+  "team_games_without_starting_pitcher": 0,
+  "duplicate_player_rows": 0,
+  "team_games_runs_differ_from_score": 0,
+  "team_games_listed_starter_differs": 0,
+  "team_games_only_in_one_source": 0,
+  "team_game_stats_compared": 63128,
+  "team_game_stats_differ": 24,
+  "pitcher_seasons_compared": 742,
+  "pitcher_seasons_differ": 0
+ },
+ "2017": {
+  "games": 2430,
+  "games_missing": 0,
+  "team_games_without_nine_starters": 0,
+  "team_games_without_starting_pitcher": 0,
+  "duplicate_player_rows": 0,
+  "team_games_runs_differ_from_score": 0,
+  "team_games_listed_starter_differs": 14,
+  "team_games_only_in_one_source": 0,
+  "team_game_stats_compared": 63180,
+  "team_game_stats_differ": 23,
+  "pitcher_seasons_compared": 755,
+  "pitcher_seasons_differ": 0
+ },
  "2018": {
   "games": 2431,
   "games_missing": 0,
@@ -6,7 +57,12 @@
   "team_games_without_starting_pitcher": 0,
   "duplicate_player_rows": 0,
   "team_games_runs_differ_from_score": 0,
-  "team_games_listed_starter_differs": 4
+  "team_games_listed_starter_differs": 4,
+  "team_games_only_in_one_source": 0,
+  "team_game_stats_compared": 63206,
+  "team_game_stats_differ": 21,
+  "pitcher_seasons_compared": 799,
+  "pitcher_seasons_differ": 0
  },
  "2019": {
   "games": 2429,

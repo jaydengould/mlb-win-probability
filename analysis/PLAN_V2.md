@@ -185,3 +185,37 @@ Stop for approval after each step.
 6. Lineup test.
 7. Fix everything, then score 2025 once.
 8. If it passes, build the live job and lock before Opening Day 2027.
+
+## Amendment 1 (2026-12-22): more seasons to test on
+
+Written after step 3 and before v2 had been compared with arm L, a constant or the market
+on any season. What had been seen: arm L's own scores (step 1) and the ratings' constants,
+spread and overlap (step 3).
+
+**Reason.** Noise is the main limit. Three test seasons can't separate small useful inputs
+from luck. The gain is in testing: v2 has few weights to learn, so more training data
+should help it very little.
+
+**Change 1: seasons.** This replaces the first four rows of the season table.
+
+| Seasons | Use |
+|---|---|
+| 2014, 2020 | Player and team history only. Never training games. |
+| 2015, 2016 | Training only |
+| 2017, 2018, 2019, 2021, 2022, 2023, 2024 | Development: each is scored by a model trained on all earlier training and development seasons |
+| 2025 | Final check, scored once, as before |
+
+Arm L is refit on the same seasons as v2, so its scores from step 1 are recalculated.
+The live model is fit on 2015 to 2019 and 2021 to 2025.
+
+**Change 2: rules that named 2022 to 2024 now use all seven development seasons.**
+
+- **Keeping an extra input:** it must improve log loss by more than one standard error over
+  all seven, and improve it in at least four of the seven.
+- **Lineup test:** the same 0.0015 bar and 95% interval, over all seven.
+- **Beating L in development:** the 95% interval over all seven must exclude zero, and v2
+  must also have lower log loss than L on 2022 to 2024 together. The second part is new. It
+  stops v2 from passing on older baseball alone.
+
+**Limit.** The game has changed since 2017 (the designated hitter in both leagues, the pitch
+clock, more relievers). Results for 2022 to 2024 are always reported separately.

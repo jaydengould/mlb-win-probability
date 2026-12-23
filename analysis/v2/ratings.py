@@ -24,6 +24,7 @@ Output: analysis/v2/results_ratings.json (constants and coverage, no accuracy)
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
@@ -36,8 +37,9 @@ import game_inputs as gi  # noqa: E402
 from box_scores import load_box_scores  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-TRAINABLE = [2019, 2021, 2022, 2023, 2024]  # 2018 and 2020 are history only
-SCORED = [2022, 2023, 2024]  # 2025 waits for step 7
+HISTORY = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]
+TRAINABLE = [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024]  # 2014 and 2020 are history only
+SCORED = [2017, 2018, 2019, 2021, 2022, 2023, 2024]  # 2025 waits for step 7
 K_GRID = [25, 50, 100, 200, 400, 800, 1600, 3200, 6400]
 W_GRID = [0, 0.2, 0.4, 0.6, 0.8, 1.0]
 STEP_GRID = [0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.06]
@@ -179,8 +181,10 @@ def team_strength(games: pd.DataFrame, step: float, carry: float, home: float) -
         rating = rating.copy()
         np.add.at(rating, h, move)
         np.add.at(rating, a, -move)
-        after.append(pd.DataFrame({"team_abbr": teams, "completed_on": day, "rated_season": now, "team": rating}))
-    return pd.concat(after, ignore_index=True), predicted
+        after.append((day, now, rating))
+    days, seasons, values = zip(*after)
+    return pd.DataFrame({"team_abbr": np.tile(teams, len(days)), "completed_on": np.repeat(days, len(teams)),
+                         "rated_season": np.repeat(seasons, len(teams)), "team": np.concatenate(values)}), predicted
 
 
 def _best_team(games: pd.DataFrame, seasons: list[int]) -> dict:
@@ -291,11 +295,19 @@ def fold(games: pd.DataFrame, box: pd.DataFrame, season: int, constants: dict | 
     return rated.merge(games[["game_pk", "home_win"]], on="game_pk", validate="one_to_one"), constants
 
 
+def scored_fold(season: int) -> tuple[pd.DataFrame, dict]:
+    """`fold` from the caches, loading nothing after `season`."""
+    return fold(*load_history([s for s in HISTORY if s <= season]), season)
+
+
+def all_folds() -> dict[int, tuple[pd.DataFrame, dict]]:
+    with ProcessPoolExecutor(4) as pool:
+        return dict(zip(SCORED, pool.map(scored_fold, SCORED)))
+
+
 def main() -> None:
-    games, box = load_history([2018, 2019, 2020, 2021, 2022, 2023, 2024])
     result = {}
-    for season in SCORED:
-        rated, constants = fold(games, box, season)
+    for season, (rated, constants) in all_folds().items():
         now = rated[rated["season"] == season]
         names = [c for c in rated if c.startswith("d_")]
         result[str(season)] = {"constants": constants, "n_train": int((rated["season"] < season).sum()),
