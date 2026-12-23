@@ -1,0 +1,30 @@
+{
+ "2024": {
+  "mornings": 39,
+  "games": 477,
+  "missed": 2,
+  "same_starters": 471,
+  "largest_rating_difference": {
+   "d_starter": 0.0,
+   "d_bullpen": 0.0,
+   "d_lineup": 0.034633,
+   "d_team": 0.0
+  },
+  "largest_chance_difference": 4.4e-05,
+  "games_with_a_changed_starter": 4
+ },
+ "2025": {
+  "mornings": 41,
+  "games": 522,
+  "missed": 2,
+  "same_starters": 518,
+  "largest_rating_difference": {
+   "d_starter": 0.0,
+   "d_bullpen": 0.0,
+   "d_lineup": 0.104766,
+   "d_team": 0.0
+  },
+  "largest_chance_difference": 0.000134,
+  "games_with_a_changed_starter": 2
+ }
+}

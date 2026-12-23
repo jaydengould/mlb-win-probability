@@ -106,6 +106,9 @@ Adding a new column to historical CSVs requires re-fetching with `force=True`.
   change is a new version. `tests/test_v2_live.py` fails if a code change alters v2.0.
 - `history/` is what the live ratings start from: final scores for 2014 to 2026 and box
   scores for 2025 and 2026. 2026 is history only, never fitted or scored.
+- `analysis/v2/live.py` is the morning script. It adds `history/games_{season}.csv`,
+  `history/boxscores_{season}/` and `predictions/YYYY-MM-DD.csv`. Saved prediction rows
+  are never changed. `analysis/v2/replay.py` checks it against past mornings.
 
 ## Workflows (`.github/workflows/`)
 
