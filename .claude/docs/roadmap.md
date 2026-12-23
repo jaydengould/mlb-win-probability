@@ -14,7 +14,9 @@ Completed-phase history lives in git log, not here. The model-vs-market phase
 ## 2027 pre-season checklist (v1 run)
 
 - **Re-enable the daily workflow.** It was disabled by hand after the 2026 season:
-  `gh workflow enable daily.yml`.
+  `gh workflow enable daily.yml`. Do it in mid-March, then run it once by hand. GitHub
+  also turns off scheduled jobs in public repos after 60 days without activity, so check
+  `gh workflow list --all`. The job now skips days without a regular season game.
 - **`daily.yml` hardcodes 2026** in `run_feedback_loop(2026)` and in the
   `git add data/raw/historical_2026.csv` line. `scripts/grade_live.py` and
   `feedback._TRAINING_SEASONS` need a look too. Changing these must not retrain or

@@ -2,14 +2,30 @@ name: Daily MLB Win Probability
 
 on:
   schedule:
-    - cron: '30 13 * * *'   # 9:30 AM EDT (UTC-4, regular season)
+    - cron: '30 13 * 3-10 *'   # 9:30 AM EDT (UTC-4), March to October
   workflow_dispatch:          # allows manual trigger from the Actions tab
 
 permissions:
   contents: write
 
 jobs:
+  season:                       # skips spring training, off days and the playoffs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      game_today: ${{ steps.check.outputs.game_today }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Is there a regular season game today?
+        id: check
+        run: python3 src/mlb_win_probability/season.py >> "$GITHUB_OUTPUT"
+
   find-edges:
+    needs: season
+    # A manual run always goes ahead, so the job can be tested before Opening Day.
+    if: needs.season.outputs.game_today == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

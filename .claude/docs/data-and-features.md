@@ -102,7 +102,9 @@ Adding a new column to historical CSVs requires re-fetching with `force=True`.
 
 ## Workflows (`.github/workflows/`)
 
-- `daily.yml` — 13:30 UTC: run pipeline → copy edges to `outputs/` (header-only
+- `daily.yml` — 13:30 UTC, March to October: `season.py` asks MLB whether there is a
+  regular season game today and the job stops if not (manual runs skip that check) →
+  run pipeline → copy edges to `outputs/` (header-only
   CSV when empty; header must match current `select_flagged_games` columns) →
   feedback loop (retrain every `RETRAIN_THRESHOLD` new games) → regenerate
   `docs/index.html` → commit as bot.
