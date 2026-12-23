@@ -7,12 +7,15 @@ only adds games that have no row yet. Saved rows are never changed.
 Everything it reads and writes is in v2_live/, so a prediction can be rebuilt from the
 repo alone. Nothing is written until every step has worked.
 
-Run from the repo root:  python3 analysis/v2/live.py
+Run by .github/workflows/v2_daily.yml:  python analysis/v2/live.py
+A rehearsal writes files too, so only run one in a copy that is thrown away:
+    python analysis/v2/live.py --rehearse YYYY-MM-DD
 Output: v2_live/predictions/YYYY-MM-DD.csv
         v2_live/history/games_{season}.csv and boxscores_{season}/YYYY-MM-DD.csv
 """
 import json
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -154,7 +157,7 @@ def predict(model: dict, slate: pd.DataFrame, games: pd.DataFrame, box: pd.DataF
     return out.reindex(columns=[*SLATE_COLS, *RATING_COLS, "p_home", "version", "status", "made_at_utc", "code_commit"])
 
 
-def main(clock=lambda: datetime.now(timezone.utc)) -> None:
+def main(clock=lambda: datetime.now(timezone.utc), version: str | None = None) -> None:
     now = clock()
     today = now.astimezone(ZoneInfo("America/New_York")).date()
     season = today.year
@@ -174,7 +177,8 @@ def main(clock=lambda: datetime.now(timezone.utc)) -> None:
     slate = todays_games(schedule, season, today, now)
     slate = slate[~slate["game_pk"].isin(done)]
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=LIVE, check=True, capture_output=True, text=True).stdout.strip()
-    rows = predict(load_model(), slate, games, box, now, commit)
+    model = load_model()
+    rows = predict(model | {"version": version or model["version"]}, slate, games, box, now, commit)
 
     if len(fresh):
         day_file = HISTORY / f"boxscores_{season}" / f"{today}.csv"
@@ -190,5 +194,14 @@ def main(clock=lambda: datetime.now(timezone.utc)) -> None:
           f"{len(done)} already saved")
 
 
+def rehearse(day: str) -> None:
+    """Run as if it were 8:50 AM Eastern on `day`. The rows say "rehearsal", not "v2.0"."""
+    morning = datetime.fromisoformat(day).replace(hour=8, minute=50, tzinfo=ZoneInfo("America/New_York"))
+    main(lambda: morning.astimezone(timezone.utc), version="rehearsal")
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--rehearse"]:
+        rehearse(sys.argv[2])
+    else:
+        main()

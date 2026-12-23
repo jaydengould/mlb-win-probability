@@ -24,6 +24,14 @@ Completed-phase history lives in git log, not here. The model-vs-market phase
 - **The CI retrain has only ever failed by accident** (string dtypes). Confirm it can't
   start succeeding mid-season.
 
+## 2027 pre-season checklist (v2 run)
+
+- **Mid-March:** check `gh workflow list --all` shows "Daily v2.0 predictions" as active,
+  then rehearse: `gh workflow run v2_daily.yml -f rehearse_on=2027-03-25`.
+- **After the first real morning (2027-03-24):** check that
+  `v2_live/predictions/2027-03-24.csv` was committed before first pitch.
+- **During the season:** only check that the job works. Results never change v2.0.
+
 ## Optional leftover
 
 Kalshi prices at each 2026 publish time, compared with the published sportsbook line.

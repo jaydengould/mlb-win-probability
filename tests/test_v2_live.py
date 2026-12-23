@@ -174,6 +174,13 @@ def test_a_day_without_games_writes_nothing(folder):
     assert _files(folder) == {}
 
 
+def test_a_rehearsal_can_not_pass_for_a_real_prediction(folder):
+    live.rehearse("2027-04-02")
+    rows = pd.read_csv(folder / "predictions" / "2027-04-02.csv")
+    assert set(rows["version"]) == {"rehearsal"}
+    assert set(rows["made_at_utc"]) == {"2027-04-02T12:50:00Z"}
+
+
 def test_an_unknown_team_name_is_an_error():
     g = _game(1, "NYY", "BOS", "2027-04-02", "2027-04-02T18:20:00Z")
     g["teams"]["home"]["team"]["name"] = "Portland Sluggers"

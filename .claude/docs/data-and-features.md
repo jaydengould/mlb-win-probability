@@ -118,5 +118,9 @@ Adding a new column to historical CSVs requires re-fetching with `force=True`.
   CSV when empty; header must match current `select_flagged_games` columns) →
   feedback loop (retrain every `RETRAIN_THRESHOLD` new games) → regenerate
   `docs/index.html` → commit as bot.
+- `v2_daily.yml` — 12:50 and 14:20 UTC, March to October, same season check: runs
+  `analysis/v2/live.py`, commits `v2_live/`. Library versions are fixed in
+  `v2_live/requirements.txt`; don't change them mid-season. The manual `rehearse_on`
+  input runs a chosen game day and pushes nothing.
 - `snapshot.yml` — pitcher snapshots Apr 30 / Jun 1 / Jul 31; `workflow_dispatch` to backfill.
 - `ci.yml` — pytest on push/PR.
