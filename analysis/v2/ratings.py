@@ -22,7 +22,9 @@ live morning go through the same code.
 Run from the repo root:  python analysis/v2/ratings.py
 Output: analysis/v2/results_ratings.json (constants and coverage, no accuracy)
 """
+import hashlib
 import json
+import pickle
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
@@ -342,10 +344,23 @@ def scored_fold(season: int, park: bool = False) -> tuple[pd.DataFrame, dict]:
 
 
 def all_folds(park: bool = False) -> dict[int, tuple[pd.DataFrame, dict]]:
+    """Every season's fold, from data/raw/ if neither the code nor the data has changed since."""
+    key = hashlib.sha256(repr((park, pd.__version__)).encode())
+    for f in (HERE / "ratings.py", HERE / "box_scores.py", HERE.parent / "game_inputs.py"):
+        key.update(f.read_bytes())
+    for f in sorted(p for s in HISTORY for p in gi.RAW.glob(f"*_{s}.csv")):
+        key.update(repr((f.name, f.stat().st_size, f.stat().st_mtime_ns)).encode())
+    path = gi.RAW / f"v2_folds_{'park' if park else 'plain'}.pkl"
+    if path.exists():
+        saved_key, saved = pickle.loads(path.read_bytes())
+        if saved_key == key.hexdigest():
+            return saved
     longest_first = SCORED[::-1]
     with ProcessPoolExecutor(4) as pool:
         done = dict(zip(longest_first, pool.map(scored_fold, longest_first, [park] * len(SCORED))))
-    return {s: done[s] for s in SCORED}
+    done = {s: done[s] for s in SCORED}
+    path.write_bytes(pickle.dumps((key.hexdigest(), done)))
+    return done
 
 
 def main() -> None:

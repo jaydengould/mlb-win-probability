@@ -22,6 +22,10 @@ Each input has one definition, written before it was scored:
     park       no new number: ballpark effects are taken out of every hitter's and
                pitcher's record, and the starter, bullpen and lineup ratings are rebuilt
                (ratings.park_effects)
+    travel     two numbers, kept or dropped together, both from the team's last finished
+               game this season:
+               days_off: days since that game, at most 3. The first game counts as 3.
+               miles: straight-line miles from that game's park. The first game counts as 0.
 
 All inputs are run in order, and one that passes is part of the model for the next.
 
@@ -43,6 +47,16 @@ from baseline import gain
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results_extras.json"
 MAX_REST = 7
+MAX_DAYS_OFF = 3
+# City latitude and longitude. Toronto's 2020 and 2021 home games elsewhere are treated as Toronto.
+CITY = {"ARI": (33.4, -112.1), "ATH": (37.8, -122.2), "ATL": (33.8, -84.4), "BAL": (39.3, -76.6),
+        "BOS": (42.3, -71.1), "CHC": (41.9, -87.7), "CIN": (39.1, -84.5), "CLE": (41.5, -81.7),
+        "COL": (39.8, -105.0), "CWS": (41.8, -87.6), "DET": (42.3, -83.0), "HOU": (29.8, -95.4),
+        "KC": (39.1, -94.5), "LAA": (33.8, -117.9), "LAD": (34.1, -118.2), "MIA": (25.8, -80.2),
+        "MIL": (43.0, -88.0), "MIN": (45.0, -93.3), "NYM": (40.8, -73.8), "NYY": (40.8, -73.9),
+        "PHI": (39.9, -75.2), "PIT": (40.4, -80.0), "SD": (32.7, -117.2), "SEA": (47.6, -122.3),
+        "SF": (37.8, -122.4), "STL": (38.6, -90.2), "TB": (27.8, -82.7), "TEX": (32.8, -97.1),
+        "TOR": (43.6, -79.4), "WSH": (38.9, -77.0)}
 LENGTH = {"k": 5, "w": 0.5}  # k in starts
 
 
@@ -111,7 +125,30 @@ def platoon(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
     return out.assign(d_platoon=out["home_platoon"] - out["away_platoon"])
 
 
-EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon, "park": None}  # in the plan's order
+def miles(a: pd.Series, b: pd.Series) -> np.ndarray:
+    """Great-circle miles between two teams' cities."""
+    lat1, lon1, lat2, lon2 = (np.radians([CITY[t][i] for t in x]) for x in (a, b) for i in (0, 1))
+    h = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 3959 * np.arcsin(np.sqrt(h))
+
+
+def travel(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
+    played = box[["team_abbr", "season", "game_pk", "completed_on", "home_abbr"]].drop_duplicates(
+        ["team_abbr", "game_pk"]).rename(columns={"home_abbr": "last_park"}).sort_values(["completed_on", "game_pk"])
+    out = slate[["game_pk"]].reset_index(drop=True)
+    for side in ("home", "away"):
+        rows = slate[["season", "game_date", "home_abbr"]].assign(team_abbr=slate[f"{side}_abbr"]).reset_index(drop=True)
+        rows["game_date"] = rows["game_date"].astype(played["completed_on"].dtype)
+        last = pd.merge_asof(rows.reset_index().sort_values("game_date"), played.drop(columns="game_pk"),
+                             left_on="game_date", right_on="completed_on", by=["team_abbr", "season"],
+                             allow_exact_matches=False).set_index("index").sort_index()
+        days = (last["game_date"] - last["completed_on"]).dt.days
+        out[f"{side}_days_off"] = days.clip(upper=MAX_DAYS_OFF).fillna(MAX_DAYS_OFF)
+        out[f"{side}_miles"] = miles(last["last_park"].fillna(last["home_abbr"]), last["home_abbr"])
+    return out.assign(d_days_off=out["home_days_off"] - out["away_days_off"], d_miles=out["home_miles"] - out["away_miles"])
+
+
+EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon, "park": None, "travel": travel}  # in the plan's order
 
 
 def verdict(g: pd.DataFrame) -> dict:

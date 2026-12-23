@@ -64,6 +64,24 @@ def test_platoon_faces_the_other_teams_starter(monkeypatch):
     assert (row["home_platoon"], row["away_platoon"], row["d_platoon"]) == (0.5, 0.5, 0)
 
 
+def test_travel_starts_from_the_last_earlier_game():
+    day = pd.Timestamp("2022-06-10")
+    slate = pd.DataFrame({"game_pk": [9], "season": [2022], "game_date": [day],
+                          "home_abbr": ["LAD"], "away_abbr": ["NYY"]})
+    box = pd.DataFrame([
+        ("LAD", 1, 2, "NYY"), ("LAD", 2, 1, "LAD"),  # flew to New York and back; home again yesterday
+        ("LAD", 9, 0, "LAD"), ("NYY", 9, 0, "LAD"),  # today: not known
+    ], columns=["team_abbr", "game_pk", "ago", "home_abbr"]).assign(season=2022)
+    box["completed_on"] = day - pd.to_timedelta(box["ago"], unit="D")
+    row = extras.travel(slate, box).iloc[0]
+    assert (row["home_days_off"], row["home_miles"]) == (1, 0)
+    assert (row["away_days_off"], row["away_miles"]) == (extras.MAX_DAYS_OFF, 0)  # first game this season
+
+    box.loc[len(box)] = ("NYY", 3, 2, "NYY", 2022, day - pd.Timedelta(days=2))
+    row = extras.travel(slate, box).iloc[0]
+    assert row["away_days_off"] == 2 and 2430 < row["away_miles"] < 2480  # New York to Los Angeles
+
+
 def _games(better_in):
     rng = np.random.default_rng(0)
     g = pd.DataFrame({"season": np.repeat(np.arange(2017, 2024), 200)})
