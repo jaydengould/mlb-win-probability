@@ -8,12 +8,18 @@ Each input has one definition, written before it was scored:
 
     pen_work   pitches thrown by the team's relievers in games finished in the 3 days
                before this one
+    starter_use  two numbers, kept or dropped together:
+               rest: days since the starter last pitched in any game, at most 7. No
+               earlier outing also counts as 7.
+               length: outs per start above the league's average start, this season plus
+               half of last season, with 5 average starts mixed in
 
-Run from the repo root:  python3 analysis/v2/extras.py pen_work
+All inputs are run in order, and one that passes is part of the model for the next.
+
+Run from the repo root:  python3 analysis/v2/extras.py
 Output: analysis/v2/results_extras.json, one entry per input tried
 """
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +31,8 @@ from baseline import gain
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results_extras.json"
-KEPT: list[str] = []  # extras that passed, in the order tested
+MAX_REST = 7
+LENGTH = {"k": 5, "w": 0.5}  # k in starts
 
 
 def pen_work(slate: pd.DataFrame, box: pd.DataFrame, days: int = 3) -> pd.DataFrame:
@@ -39,7 +46,23 @@ def pen_work(slate: pd.DataFrame, box: pd.DataFrame, days: int = 3) -> pd.DataFr
     return out.assign(d_pen_work=out["home_pen_work"] - out["away_pen_work"])
 
 
-EXTRAS = {"pen_work": pen_work}
+def starter_use(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
+    pitched = box[box["pitch_order"] > 0]
+    starts = pitched[pitched["pitch_order"] == 1].assign(num=lambda d: d["p_outs"].astype(float), n=1.0)
+    outings = pitched[["player_id", "completed_on"]].drop_duplicates().sort_values("completed_on")
+    out = slate[["game_pk"]].reset_index(drop=True)
+    for side in ("home", "away"):
+        rows = slate[["season", "game_date"]].assign(
+            player_id=slate[f"{side}_starter_id"].fillna(0).astype(int)).reset_index(drop=True)
+        rows["game_date"] = rows["game_date"].astype(outings["completed_on"].dtype)
+        last = pd.merge_asof(rows.reset_index().sort_values("game_date"), outings, left_on="game_date",
+                             right_on="completed_on", by="player_id", allow_exact_matches=False).set_index("index")
+        out[f"{side}_rest"] = (last["game_date"] - last["completed_on"]).dt.days.clip(upper=MAX_REST).fillna(MAX_REST)
+        out[f"{side}_length"] = ratings.shrink(ratings.above_average(rows, starts, "player_id"), **LENGTH)
+    return out.assign(d_rest=out["home_rest"] - out["away_rest"], d_length=out["home_length"] - out["away_length"])
+
+
+EXTRAS = {"pen_work": pen_work, "starter_use": starter_use}  # in the plan's order
 
 
 def verdict(g: pd.DataFrame) -> dict:
@@ -53,34 +76,43 @@ def verdict(g: pd.DataFrame) -> dict:
             "2017-2024": every, "2022-2024": compare(g[g["season"] >= 2022]), **seasons}
 
 
-def main(name: str) -> None:
-    before = [k for k in KEPT if k != name]
-    games, box = ratings.load_history(ratings.HISTORY)
-    added = games[["game_pk", "game_date"]]
-    for extra in [*before, name]:
-        added = added.merge(EXTRAS[extra](games, box), on="game_pk", validate="one_to_one")
-    old = [*core.CORE, *(f"d_{k}" for k in before)]
+def score(folds: dict, old: list[str], new: list[str]) -> tuple[pd.DataFrame, dict]:
+    """Every development game's chance from the `old` inputs and from `old` plus `new`."""
     parts, weights = [], {}
-    for season, (rated, _) in ratings.all_folds().items():
-        rated = rated.drop(columns="game_date").merge(added, on="game_pk", validate="one_to_one")
+    for season, rated in folds.items():
         now = rated.loc[rated["season"] == season, ["game_pk", "season", "game_date", "home_win"]].copy()
         now["p_old"], _ = core.predict_season(rated, season, old)
-        now["p_new"], w = core.predict_season(rated, season, [*old, f"d_{name}"])
-        weights[season] = w[f"d_{name}"]
+        now["p_new"], w = core.predict_season(rated, season, [*old, *new])
+        weights[season] = {c: w[c] for c in new}
         parts.append(now)
-    g = pd.concat(parts, ignore_index=True)
-    if not before:  # with no extras kept yet, "old" must be step 4's model
-        saved = pd.read_csv(HERE / "core_predictions.csv").set_index("game_pk")["p_v2"]
-        if not np.allclose(g["p_old"], g["game_pk"].map(saved), atol=1e-6):
-            raise RuntimeError("Does not reproduce core_predictions.csv")
+    return pd.concat(parts, ignore_index=True), weights
 
-    result = json.loads(OUT.read_text()) if OUT.exists() else {}
-    result[name] = {"added_to": old, "n_games": len(g), "weight_per_standard_deviation": weights,
-                    "input": added.set_index("game_pk").loc[g["game_pk"], [f"home_{name}", f"d_{name}"]]
-                    .describe().round(2).to_dict()} | verdict(g)
+
+def main() -> None:
+    games, box = ratings.load_history(ratings.HISTORY)
+    slate = pd.concat([ratings.slate_from_history(games, box, s) for s in ratings.TRAINABLE], ignore_index=True)
+    folds = {s: rated for s, (rated, _) in ratings.all_folds().items()}
+    inputs, result = list(core.CORE), {}
+    for name, build in EXTRAS.items():
+        added = build(slate, box)
+        new = [c for c in added if c.startswith("d_")]
+        if added[new].isna().any(axis=None):
+            raise RuntimeError(f"{name}: blank input")
+        folds = {s: rated.merge(added[["game_pk", *new]], on="game_pk", validate="one_to_one")
+                 for s, rated in folds.items()}
+        g, weights = score(folds, inputs, new)
+        if inputs == core.CORE:  # nothing kept yet, so "old" must be step 4's model
+            saved = pd.read_csv(HERE / "core_predictions.csv").set_index("game_pk")["p_v2"]
+            if not np.allclose(g["p_old"], g["game_pk"].map(saved), atol=1e-6):
+                raise RuntimeError("Does not reproduce core_predictions.csv")
+        scored = added.set_index("game_pk").loc[g["game_pk"]]
+        result[name] = {"added_to": list(inputs), "n_games": len(g), "weight_per_standard_deviation": weights,
+                        "input": scored.describe().round(2).to_dict()} | verdict(g)
+        if result[name]["kept"]:
+            inputs += new
+        print(name, json.dumps({k: v for k, v in result[name].items() if k != "input"}, indent=1), flush=True)
     OUT.write_text(json.dumps(result, indent=1) + "\n")
-    print(json.dumps(result[name], indent=1))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main()

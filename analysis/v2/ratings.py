@@ -301,8 +301,10 @@ def scored_fold(season: int) -> tuple[pd.DataFrame, dict]:
 
 
 def all_folds() -> dict[int, tuple[pd.DataFrame, dict]]:
-    with ProcessPoolExecutor(4) as pool:
-        return dict(zip(SCORED, pool.map(scored_fold, SCORED)))
+    longest_first = SCORED[::-1]
+    with ProcessPoolExecutor(5) as pool:
+        done = dict(zip(longest_first, pool.map(scored_fold, longest_first)))
+    return {s: done[s] for s in SCORED}
 
 
 def main() -> None:

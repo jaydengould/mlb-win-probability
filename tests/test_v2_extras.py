@@ -26,6 +26,22 @@ def test_pen_work_counts_only_relievers_in_the_three_days_before():
     assert (row["home_pen_work"], row["away_pen_work"], row["d_pen_work"]) == (35, 8, 27)
 
 
+def test_starter_use_knows_only_earlier_outings():
+    day = pd.Timestamp("2022-06-10")
+    slate = pd.DataFrame({"game_pk": [1], "season": [2022], "game_date": [day],
+                          "home_starter_id": [1], "away_starter_id": [np.nan]})
+    box = pd.DataFrame([
+        (1, 5, 1, 21), (1, 10, 1, 21),  # two 7-inning starts, the last one 5 days ago
+        (2, 5, 1, 15), (2, 10, 1, 15),  # the rest of the league goes 5 innings
+        (1, 0, 1, 0), (1, -3, 1, 0),    # this game and a later one: not known
+    ], columns=["player_id", "ago", "pitch_order", "p_outs"])
+    box["completed_on"], box["season"] = day - pd.to_timedelta(box["ago"], unit="D"), 2022
+    row = extras.starter_use(slate, box).iloc[0]
+    assert (row["home_rest"], row["away_rest"]) == (5, extras.MAX_REST)
+    assert row["home_length"] == 2 * (21 - 18) / (2 + 5)  # 3 outs above average over 2 starts, 5 mixed in
+    assert row["away_length"] == 0
+
+
 def _games(better_in):
     rng = np.random.default_rng(0)
     g = pd.DataFrame({"season": np.repeat(np.arange(2017, 2024), 200)})
