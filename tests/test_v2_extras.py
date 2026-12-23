@@ -82,6 +82,21 @@ def test_travel_starts_from_the_last_earlier_game():
     assert row["away_days_off"] == 2 and 2430 < row["away_miles"] < 2480  # New York to Los Angeles
 
 
+def test_defense_counts_balls_in_play_before_the_day():
+    day = pd.Timestamp("2022-06-10")
+    slate = pd.DataFrame({"game_pk": [9], "season": [2022], "game_date": [day],
+                          "home_abbr": ["AAA"], "away_abbr": ["BBB"]})
+    # 40 batters, 10 of them not in play: 30 in play. AAA allows 6 hits on them and BBB 12.
+    line = {"season": 2022, "p_bf": 40, "p_so": 5, "p_bb": 3, "p_hbp": 1, "p_hr": 1}
+    box = pd.DataFrame([line | {"team_abbr": "AAA", "pitch_order": 1, "ago": 1, "p_h": 7},
+                        line | {"team_abbr": "BBB", "pitch_order": 1, "ago": 1, "p_h": 13},
+                        line | {"team_abbr": "AAA", "pitch_order": 1, "ago": 0, "p_h": 31}])  # today: not known
+    box["completed_on"] = day - pd.to_timedelta(box["ago"], unit="D")
+    row = extras.defense(slate, box).iloc[0]
+    expected = 1000 * (24 - 21) / (30 + extras.DEFENSE["k"])  # the league turns 21 of 30 into outs
+    assert np.allclose([row["home_defense"], row["away_defense"]], [expected, -expected])
+
+
 def _games(better_in):
     rng = np.random.default_rng(0)
     g = pd.DataFrame({"season": np.repeat(np.arange(2017, 2024), 200)})

@@ -26,6 +26,9 @@ Each input has one definition, written before it was scored:
                game this season:
                days_off: days since that game, at most 3. The first game counts as 3.
                miles: straight-line miles from that game's park. The first game counts as 0.
+    defense    share of balls in play that did not become hits, above the league's, this
+               season plus half of last season, with 3,000 average balls in play mixed in.
+               Reaching on an error counts as an out: the box scores can't separate it.
 
 All inputs are run in order, and one that passes is part of the model for the next.
 
@@ -47,6 +50,7 @@ from baseline import gain
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results_extras.json"
 MAX_REST = 7
+DEFENSE = {"k": 3000, "w": 0.5}  # k in balls in play
 MAX_DAYS_OFF = 3
 # City latitude and longitude. Toronto's 2020 and 2021 home games elsewhere are treated as Toronto.
 CITY = {"ARI": (33.4, -112.1), "ATH": (37.8, -122.2), "ATL": (33.8, -84.4), "BAL": (39.3, -76.6),
@@ -148,7 +152,18 @@ def travel(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
     return out.assign(d_days_off=out["home_days_off"] - out["away_days_off"], d_miles=out["home_miles"] - out["away_miles"])
 
 
-EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon, "park": None, "travel": travel}  # in the plan's order
+def defense(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
+    p = box[box["pitch_order"] > 0]
+    in_play = (p["p_bf"] - p["p_so"] - p["p_bb"] - p["p_hbp"] - p["p_hr"]).astype(float)
+    lines = p[["team_abbr", "season", "completed_on"]].assign(num=in_play - (p["p_h"] - p["p_hr"]), n=in_play)
+    out = slate[["game_pk"]].reset_index(drop=True)
+    for side in ("home", "away"):
+        rows = slate[["season", "game_date"]].assign(team_abbr=slate[f"{side}_abbr"])
+        out[f"{side}_defense"] = 1000 * ratings.shrink(ratings.above_average(rows, lines, "team_abbr"), **DEFENSE)
+    return out.assign(d_defense=out["home_defense"] - out["away_defense"])
+
+
+EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon, "park": None, "travel": travel, "defense": defense}  # in the plan's order
 
 
 def verdict(g: pd.DataFrame) -> dict:
