@@ -19,6 +19,9 @@ Each input has one definition, written before it was scored:
                left-handed hitter: 1 - r against a righty, -r against a lefty
                right-handed hitter: -(1 - r) against a righty, r against a lefty
                switch hitter, or unknown starter: 0
+    park       no new number: ballpark effects are taken out of every hitter's and
+               pitcher's record, and the starter, bullpen and lineup ratings are rebuilt
+               (ratings.park_effects)
 
 All inputs are run in order, and one that passes is part of the model for the next.
 
@@ -108,7 +111,7 @@ def platoon(slate: pd.DataFrame, box: pd.DataFrame) -> pd.DataFrame:
     return out.assign(d_platoon=out["home_platoon"] - out["away_platoon"])
 
 
-EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon}  # in the plan's order
+EXTRAS = {"pen_work": pen_work, "starter_use": starter_use, "platoon": platoon, "park": None}  # in the plan's order
 
 
 def verdict(g: pd.DataFrame) -> dict:
@@ -122,41 +125,60 @@ def verdict(g: pd.DataFrame) -> dict:
             "2017-2024": every, "2022-2024": compare(g[g["season"] >= 2022]), **seasons}
 
 
-def score(folds: dict, old: list[str], new: list[str]) -> tuple[pd.DataFrame, dict]:
-    """Every development game's chance from the `old` inputs and from `old` plus `new`."""
+def score(old_folds: dict, old: list[str], new_folds: dict, new: list[str]) -> tuple[pd.DataFrame, dict]:
+    """Every development game's chance from the model so far and from the one being tried."""
     parts, weights = [], {}
-    for season, rated in folds.items():
-        now = rated.loc[rated["season"] == season, ["game_pk", "season", "game_date", "home_win"]].copy()
-        now["p_old"], _ = core.predict_season(rated, season, old)
-        now["p_new"], w = core.predict_season(rated, season, [*old, *new])
-        weights[season] = {c: w[c] for c in new}
+    for season, rated in new_folds.items():
+        before = old_folds[season]
+        now = before.loc[before["season"] == season, ["game_pk", "season", "game_date", "home_win"]].copy()
+        if not np.array_equal(now["game_pk"], rated.loc[rated["season"] == season, "game_pk"]):
+            raise RuntimeError("Games are in a different order")
+        now["p_old"], _ = core.predict_season(before, season, old)
+        now["p_new"], weights[season] = core.predict_season(rated, season, new)
         parts.append(now)
     return pd.concat(parts, ignore_index=True), weights
+
+
+def add_columns(folds: dict, added: pd.DataFrame, columns: list[str]) -> dict:
+    return {s: rated.merge(added[["game_pk", *columns]], on="game_pk", validate="one_to_one")
+            for s, rated in folds.items()}
 
 
 def main() -> None:
     games, box = ratings.load_history(ratings.HISTORY)
     slate = pd.concat([ratings.slate_from_history(games, box, s) for s in ratings.TRAINABLE], ignore_index=True)
-    folds = {s: rated for s, (rated, _) in ratings.all_folds().items()}
-    inputs, result = list(core.CORE), {}
+    with ThreadPoolExecutor(2) as pool:
+        plain, park = pool.map(ratings.all_folds, [False, True])
+    folds = {s: rated for s, (rated, _) in plain.items()}
+    inputs, kept, result = list(core.CORE), [], {}
     for name, build in EXTRAS.items():
-        added = build(slate, box)
-        new = [c for c in added if c.startswith("d_")]
-        if added[new].isna().any(axis=None):
-            raise RuntimeError(f"{name}: blank input")
-        folds = {s: rated.merge(added[["game_pk", *new]], on="game_pk", validate="one_to_one")
-                 for s, rated in folds.items()}
-        g, weights = score(folds, inputs, new)
-        if inputs == core.CORE:  # nothing kept yet, so "old" must be step 4's model
+        if build is None:
+            new, trial = [], {s: rated for s, (rated, _) in park.items()}
+            for added, columns in kept:
+                trial = add_columns(trial, added, columns)
+        else:
+            added = build(slate, box)
+            new = [c for c in added if c.startswith("d_")]
+            if added[new].isna().any(axis=None):
+                raise RuntimeError(f"{name}: blank input")
+            trial = add_columns(folds, added, new)
+        g, weights = score(folds, inputs, trial, [*inputs, *new])
+        if not result:  # the first "old" model must be step 4's
             saved = pd.read_csv(HERE / "core_predictions.csv").set_index("game_pk")["p_v2"]
             if not np.allclose(g["p_old"], g["game_pk"].map(saved), atol=1e-6):
                 raise RuntimeError("Does not reproduce core_predictions.csv")
-        scored = added.set_index("game_pk").loc[g["game_pk"]]
-        result[name] = {"added_to": list(inputs), "n_games": len(g), "weight_per_standard_deviation": weights,
-                        "input": scored.describe().round(2).to_dict()} | verdict(g)
+        result[name] = {"added_to": list(inputs), "n_games": len(g),
+                        "weight_per_standard_deviation": {s: {c: w[c] for c in new or inputs} for s, w in weights.items()}}
+        if new:
+            result[name]["input"] = added.set_index("game_pk").loc[g["game_pk"]].describe().round(2).to_dict()
+        else:
+            result[name]["constants"] = {s: constants for s, (_, constants) in park.items()}
+        result[name] |= verdict(g)
         if result[name]["kept"]:
-            inputs += new
-        print(name, json.dumps({k: v for k, v in result[name].items() if k != "input"}, indent=1), flush=True)
+            folds, inputs = trial, [*inputs, *new]
+            if new:
+                kept.append((added, new))
+        print(name, "kept" if result[name]["kept"] else "dropped", result[name]["2017-2024"], flush=True)
     OUT.write_text(json.dumps(result, indent=1) + "\n")
 
 

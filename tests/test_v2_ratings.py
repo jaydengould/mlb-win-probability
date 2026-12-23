@@ -118,3 +118,32 @@ def test_pitchers_at_bat_are_not_hitters_but_two_way_players_are():
         row | {"player_id": 2, "pitch_order": 1, "game_date": pd.Timestamp("2021-05-02")},
     ]).assign(completed_on=lambda d: d["game_date"])
     assert ratings._pitcher_batting(box).tolist() == [True, False, False]
+
+
+def test_park_effects_come_from_earlier_seasons_and_are_taken_out():
+    games, box = _league()
+    _, box = _dated(games, box)
+    box = box.merge(games[["game_pk", "home_abbr", "away_abbr"]], on="game_pk")
+    box.loc[(box["home_abbr"] == "AAA") & (box["b_pa"] > 0), "b_hr"] += 2  # AAA's park helps hitters
+    lines = ratings.batting_lines(box)
+    effect = ratings.park_effects(lines, box)
+    assert (effect[2021] == 0).all()  # no earlier season to learn from
+    assert effect[2022, "AAA"] == effect[2022].max() > 0
+
+    later = box.copy()
+    later.loc[later["season"] == 2022, "b_hr"] += 5
+    pd.testing.assert_series_equal(effect, ratings.park_effects(ratings.batting_lines(later), later))
+
+    _, adjusted = ratings.player_lines(box, park=True)
+    here = (lines["season"] == 2022) & (box.loc[lines.index, "home_abbr"] == "AAA")
+    assert np.allclose((lines["num"] - adjusted["num"])[here], lines["n"][here] * effect[2022, "AAA"])
+
+
+def test_new_parks_and_seasons_away_from_home_are_left_out(monkeypatch):
+    games, box = _league()
+    _, box = _dated(games, box)
+    box = box.merge(games[["game_pk", "home_abbr", "away_abbr"]], on="game_pk")
+    monkeypatch.setattr(ratings, "NEW_PARK", {"AAA": [2022]})
+    monkeypatch.setattr(ratings, "AWAY_FROM_HOME", {("BBB", 2021)})
+    effect = ratings.park_effects(ratings.batting_lines(box), box)[2022]
+    assert effect["AAA"] == effect["BBB"] == 0 and effect["CCC"] != 0

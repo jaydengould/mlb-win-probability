@@ -49,6 +49,10 @@ BATTERS_PER_INNING = 4.3  # turns a per-batter rate into the usual per-9-innings
 # Standard approximate run values of each way to reach base.
 WOBA = {"walk": 0.69, "b_hbp": 0.72, "single": 0.89, "b_2b": 1.27, "b_3b": 1.62, "b_hr": 2.10}
 PARTS = ["num", "n", "num_prev", "n_prev"]
+PARK_SEASONS = 3  # a season's park effects come from the three before it
+PARK_K = 6000  # average plate appearances mixed in, about one season at a park
+NEW_PARK = {"ATL": [2017], "TEX": [2020], "ATH": [2025], "TB": [2025]}  # older seasons say nothing about it
+AWAY_FROM_HOME = {("TOR", 2020), ("TOR", 2021)}  # played many home games elsewhere
 
 
 # --- History: one row per player per game, dated by when the game was finished ---
@@ -59,7 +63,7 @@ def load_history(seasons: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
     for col in ("game_date", "completed_on"):
         games[col] = pd.to_datetime(games[col])
     box = pd.concat([load_box_scores(s) for s in seasons], ignore_index=True)
-    box = box.merge(games[["game_pk", "season", "game_date", "completed_on"]], on="game_pk", validate="many_to_one")
+    box = box.merge(games[["game_pk", "season", "game_date", "completed_on", "home_abbr", "away_abbr"]], on="game_pk", validate="many_to_one")
     return games, box
 
 
@@ -85,6 +89,43 @@ def _pitcher_batting(box: pd.DataFrame) -> pd.Series:
     hit = box.loc[box["started_lineup"] & (box["pitch_order"] != 1)]
     first = hit.groupby("player_id")["completed_on"].min()
     return (box["pitch_order"] > 0) & ~(box["player_id"].map(first) < box["game_date"])
+
+
+# --- Ballparks (step 5's fourth extra) ---
+
+def park_effects(lines: pd.DataFrame, box: pd.DataFrame) -> pd.Series:
+    """By (season, home team): how much its park raises `num` per chance, from earlier seasons only.
+
+    Both teams' rate in its home games minus both teams' rate in its road games.
+    """
+    where = box.loc[lines.index, ["home_abbr", "away_abbr"]]
+    d = lines[["season", "num", "n"]].join(where)
+    home = d.groupby(["season", "home_abbr"])[["num", "n"]].sum()
+    road = d.groupby(["season", "away_abbr"])[["num", "n"]].sum()
+    out = {}
+    for season, team in home.index:
+        opened = max([y for y in NEW_PARK.get(team, []) if y <= season], default=0)
+        use = [(y, team) for y in range(max(season - PARK_SEASONS, opened), season)
+               if (y, team) in home.index and (y, team) in road.index and (team, y) not in AWAY_FROM_HOME]
+        if not use or (team, season) in AWAY_FROM_HOME:
+            out[season, team] = 0.0
+            continue
+        h, r = home.loc[use].sum(), road.loc[use].sum()
+        out[season, team] = (h["num"] / h["n"] - r["num"] / r["n"]) * h["n"] / (h["n"] + PARK_K)
+    return pd.Series(out, dtype=float)
+
+
+def player_lines(box: pd.DataFrame, park: bool) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(pitching, batting), with each park's effect taken out if `park`."""
+    both = pitching_lines(box), batting_lines(box)
+    if not park:
+        return both
+    out = []
+    for lines in both:
+        at = pd.MultiIndex.from_arrays([lines["season"], box.loc[lines.index, "home_abbr"]])
+        effect = park_effects(lines, box).reindex(at).to_numpy()
+        out.append(lines.assign(num=lines["num"] - lines["n"] * effect))
+    return tuple(out)
 
 
 # --- Ratings from counts ---
@@ -140,10 +181,10 @@ def _best_k_w(totals: pd.DataFrame, target: pd.DataFrame) -> dict:
     return {"k": k, "w": w}
 
 
-def fit_constants(games: pd.DataFrame, box: pd.DataFrame, seasons: list[int]) -> dict:
+def fit_constants(games: pd.DataFrame, box: pd.DataFrame, seasons: list[int], park: bool = False) -> dict:
     last = max(seasons)
     games, box = games[games["season"] <= last], box[box["season"] <= last]
-    pitching, batting = pitching_lines(box), batting_lines(box)
+    pitching, batting = player_lines(box, park)
     relief = pitching[~pitching["started"]]
 
     starts = pitching[pitching["started"] & pitching["season"].isin(seasons) & (pitching["n"] > 0)]
@@ -240,13 +281,13 @@ def slate_from_history(games: pd.DataFrame, box: pd.DataFrame, season: int) -> p
 
 
 def rate(slate: pd.DataFrame, games: pd.DataFrame, box: pd.DataFrame, constants: dict,
-         real_lineup: bool = False) -> pd.DataFrame:
+         real_lineup: bool = False, park: bool = False) -> pd.DataFrame:
     """Each game's ratings for both sides, from history completed before its date.
 
     `slate` needs game_pk, season, game_date, home_abbr, away_abbr and both starter ids.
     """
     slate = slate.assign(game_date=slate["game_date"].astype(games["completed_on"].dtype))
-    pitching, batting = pitching_lines(box), batting_lines(box)
+    pitching, batting = player_lines(box, park)
     sides = pd.concat([slate[["game_pk", "season", "game_date"]].assign(
         side=s, team_abbr=slate[f"{s}_abbr"], player_id=slate[f"{s}_starter_id"]) for s in ("home", "away")],
         ignore_index=True)
@@ -286,24 +327,24 @@ def rate(slate: pd.DataFrame, games: pd.DataFrame, box: pd.DataFrame, constants:
     return out
 
 
-def fold(games: pd.DataFrame, box: pd.DataFrame, season: int, constants: dict | None = None) -> tuple[pd.DataFrame, dict]:
+def fold(games: pd.DataFrame, box: pd.DataFrame, season: int, park: bool = False) -> tuple[pd.DataFrame, dict]:
     """Ratings for `season` and the seasons that train it, with constants from the training seasons."""
     train = [s for s in TRAINABLE if s < season]
-    constants = constants or fit_constants(games, box, train)
-    rated = pd.concat([rate(slate_from_history(games, box, s), games, box, constants, real_lineup=True)
-                       for s in [*train, season]], ignore_index=True)
+    constants = fit_constants(games, box, train, park)
+    slate = pd.concat([slate_from_history(games, box, s) for s in [*train, season]], ignore_index=True)
+    rated = rate(slate, games, box, constants, real_lineup=True, park=park)
     return rated.merge(games[["game_pk", "home_win"]], on="game_pk", validate="one_to_one"), constants
 
 
-def scored_fold(season: int) -> tuple[pd.DataFrame, dict]:
+def scored_fold(season: int, park: bool = False) -> tuple[pd.DataFrame, dict]:
     """`fold` from the caches, loading nothing after `season`."""
-    return fold(*load_history([s for s in HISTORY if s <= season]), season)
+    return fold(*load_history([s for s in HISTORY if s <= season]), season, park)
 
 
-def all_folds() -> dict[int, tuple[pd.DataFrame, dict]]:
+def all_folds(park: bool = False) -> dict[int, tuple[pd.DataFrame, dict]]:
     longest_first = SCORED[::-1]
-    with ProcessPoolExecutor(5) as pool:
-        done = dict(zip(longest_first, pool.map(scored_fold, longest_first)))
+    with ProcessPoolExecutor(4) as pool:
+        done = dict(zip(longest_first, pool.map(scored_fold, longest_first, [park] * len(SCORED))))
     return {s: done[s] for s in SCORED}
 
 
