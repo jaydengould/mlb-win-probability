@@ -1,0 +1,478 @@
+{
+ "2017": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 1600,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 400,
+    "w": 0.8
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.1513
+   }
+  },
+  "n_train": 4857,
+  "n_scored": 2430,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.69,
+   "d_bullpen": 0.268,
+   "d_lineup": 9.44,
+   "d_lineup_real": 9.67,
+   "d_team": 0.765
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.35,
+    "d_lineup": 0.21,
+    "d_lineup_real": 0.21,
+    "d_team": 0.39
+   },
+   "d_bullpen": {
+    "d_starter": 0.35,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.3,
+    "d_lineup_real": 0.3,
+    "d_team": 0.67
+   },
+   "d_lineup": {
+    "d_starter": 0.21,
+    "d_bullpen": 0.3,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.89,
+    "d_team": 0.66
+   },
+   "d_lineup_real": {
+    "d_starter": 0.21,
+    "d_bullpen": 0.3,
+    "d_lineup": 0.89,
+    "d_lineup_real": 1.0,
+    "d_team": 0.62
+   },
+   "d_team": {
+    "d_starter": 0.39,
+    "d_bullpen": 0.67,
+    "d_lineup": 0.66,
+    "d_lineup_real": 0.62,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2018": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 800,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.6,
+    "home": 0.1725
+   }
+  },
+  "n_train": 7287,
+  "n_scored": 2431,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.738,
+   "d_bullpen": 0.342,
+   "d_lineup": 13.679,
+   "d_lineup_real": 13.647,
+   "d_team": 0.896
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.24,
+    "d_lineup": 0.33,
+    "d_lineup_real": 0.31,
+    "d_team": 0.44
+   },
+   "d_bullpen": {
+    "d_starter": 0.24,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.46,
+    "d_lineup_real": 0.43,
+    "d_team": 0.62
+   },
+   "d_lineup": {
+    "d_starter": 0.33,
+    "d_bullpen": 0.46,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.9,
+    "d_team": 0.81
+   },
+   "d_lineup_real": {
+    "d_starter": 0.31,
+    "d_bullpen": 0.43,
+    "d_lineup": 0.9,
+    "d_lineup_real": 1.0,
+    "d_team": 0.77
+   },
+   "d_team": {
+    "d_starter": 0.44,
+    "d_bullpen": 0.62,
+    "d_lineup": 0.81,
+    "d_lineup_real": 0.77,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2019": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 800,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.1678
+   }
+  },
+  "n_train": 9718,
+  "n_scored": 2429,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.736,
+   "d_bullpen": 0.371,
+   "d_lineup": 16.04,
+   "d_lineup_real": 15.856,
+   "d_team": 1.073
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.26,
+    "d_lineup": 0.34,
+    "d_lineup_real": 0.33,
+    "d_team": 0.41
+   },
+   "d_bullpen": {
+    "d_starter": 0.26,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.41,
+    "d_lineup_real": 0.42,
+    "d_team": 0.63
+   },
+   "d_lineup": {
+    "d_starter": 0.34,
+    "d_bullpen": 0.41,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.92,
+    "d_team": 0.82
+   },
+   "d_lineup_real": {
+    "d_starter": 0.33,
+    "d_bullpen": 0.42,
+    "d_lineup": 0.92,
+    "d_lineup_real": 1.0,
+    "d_team": 0.8
+   },
+   "d_team": {
+    "d_starter": 0.41,
+    "d_bullpen": 0.63,
+    "d_lineup": 0.82,
+    "d_lineup_real": 0.8,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2021": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 800,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.1319
+   }
+  },
+  "n_train": 12147,
+  "n_scored": 2429,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.711,
+   "d_bullpen": 0.32,
+   "d_lineup": 13.081,
+   "d_lineup_real": 13.201,
+   "d_team": 0.922
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.17,
+    "d_lineup": 0.28,
+    "d_lineup_real": 0.27,
+    "d_team": 0.37
+   },
+   "d_bullpen": {
+    "d_starter": 0.17,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.16,
+    "d_lineup_real": 0.14,
+    "d_team": 0.51
+   },
+   "d_lineup": {
+    "d_starter": 0.28,
+    "d_bullpen": 0.16,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.9,
+    "d_team": 0.71
+   },
+   "d_lineup_real": {
+    "d_starter": 0.27,
+    "d_bullpen": 0.14,
+    "d_lineup": 0.9,
+    "d_lineup_real": 1.0,
+    "d_team": 0.67
+   },
+   "d_team": {
+    "d_starter": 0.37,
+    "d_bullpen": 0.51,
+    "d_lineup": 0.71,
+    "d_lineup_real": 0.67,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2022": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 1600,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.1347
+   }
+  },
+  "n_train": 14576,
+  "n_scored": 2430,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.758,
+   "d_bullpen": 0.234,
+   "d_lineup": 13.223,
+   "d_lineup_real": 12.823,
+   "d_team": 1.015
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.36,
+    "d_lineup": 0.28,
+    "d_lineup_real": 0.28,
+    "d_team": 0.45
+   },
+   "d_bullpen": {
+    "d_starter": 0.36,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.36,
+    "d_lineup_real": 0.35,
+    "d_team": 0.7
+   },
+   "d_lineup": {
+    "d_starter": 0.28,
+    "d_bullpen": 0.36,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.87,
+    "d_team": 0.67
+   },
+   "d_lineup_real": {
+    "d_starter": 0.28,
+    "d_bullpen": 0.35,
+    "d_lineup": 0.87,
+    "d_lineup_real": 1.0,
+    "d_team": 0.65
+   },
+   "d_team": {
+    "d_starter": 0.45,
+    "d_bullpen": 0.7,
+    "d_lineup": 0.67,
+    "d_lineup_real": 0.65,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2023": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "bullpen": {
+    "k": 1600,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.1244
+   }
+  },
+  "n_train": 17006,
+  "n_scored": 2430,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.702,
+   "d_bullpen": 0.247,
+   "d_lineup": 13.227,
+   "d_lineup_real": 12.765,
+   "d_team": 0.997
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.31,
+    "d_lineup": 0.28,
+    "d_lineup_real": 0.28,
+    "d_team": 0.38
+   },
+   "d_bullpen": {
+    "d_starter": 0.31,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.4,
+    "d_lineup_real": 0.38,
+    "d_team": 0.64
+   },
+   "d_lineup": {
+    "d_starter": 0.28,
+    "d_bullpen": 0.4,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.9,
+    "d_team": 0.76
+   },
+   "d_lineup_real": {
+    "d_starter": 0.28,
+    "d_bullpen": 0.38,
+    "d_lineup": 0.9,
+    "d_lineup_real": 1.0,
+    "d_team": 0.73
+   },
+   "d_team": {
+    "d_starter": 0.38,
+    "d_bullpen": 0.64,
+    "d_lineup": 0.76,
+    "d_lineup_real": 0.73,
+    "d_team": 1.0
+   }
+  }
+ },
+ "2024": {
+  "constants": {
+   "starter": {
+    "k": 200,
+    "w": 0.4
+   },
+   "bullpen": {
+    "k": 1600,
+    "w": 0.2
+   },
+   "hitter": {
+    "k": 200,
+    "w": 0.6
+   },
+   "team": {
+    "step": 0.01,
+    "carry": 0.8,
+    "home": 0.104
+   }
+  },
+  "n_train": 19436,
+  "n_scored": 2429,
+  "blank": 0,
+  "sd_of_home_minus_away": {
+   "d_starter": 0.638,
+   "d_bullpen": 0.237,
+   "d_lineup": 13.708,
+   "d_lineup_real": 13.288,
+   "d_team": 0.906
+  },
+  "correlations": {
+   "d_starter": {
+    "d_starter": 1.0,
+    "d_bullpen": 0.14,
+    "d_lineup": 0.17,
+    "d_lineup_real": 0.18,
+    "d_team": 0.26
+   },
+   "d_bullpen": {
+    "d_starter": 0.14,
+    "d_bullpen": 1.0,
+    "d_lineup": 0.31,
+    "d_lineup_real": 0.28,
+    "d_team": 0.48
+   },
+   "d_lineup": {
+    "d_starter": 0.17,
+    "d_bullpen": 0.31,
+    "d_lineup": 1.0,
+    "d_lineup_real": 0.9,
+    "d_team": 0.78
+   },
+   "d_lineup_real": {
+    "d_starter": 0.18,
+    "d_bullpen": 0.28,
+    "d_lineup": 0.9,
+    "d_lineup_real": 1.0,
+    "d_team": 0.74
+   },
+   "d_team": {
+    "d_starter": 0.26,
+    "d_bullpen": 0.48,
+    "d_lineup": 0.78,
+    "d_lineup_real": 0.74,
+    "d_team": 1.0
+   }
+  }
+ }
+}

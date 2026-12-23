@@ -100,11 +100,27 @@ Every stage caches to a dated file and is cache-first; `force=True` bypasses.
 CI and the feedback loop depend on them). `models/` and `outputs/` are committed.
 Adding a new column to historical CSVs requires re-fetching with `force=True`.
 
+## `v2_live/` (the locked v2.0)
+
+- `model_v2.0.json` is written once by `analysis/v2/lock.py`. Never edit or refit it: a
+  change is a new version. `tests/test_v2_live.py` fails if a code change alters v2.0.
+- `history/` is what the live ratings start from: final scores for 2014 to 2026 and box
+  scores for 2025 and 2026. 2026 is history only, never fitted or scored.
+- `analysis/v2/live.py` is the morning script. It adds `history/games_{season}.csv`,
+  `history/boxscores_{season}/` and `predictions/YYYY-MM-DD.csv`. Saved prediction rows
+  are never changed. `analysis/v2/replay.py` checks it against past mornings.
+
 ## Workflows (`.github/workflows/`)
 
-- `daily.yml` — 13:30 UTC: run pipeline → copy edges to `outputs/` (header-only
+- `daily.yml` — 13:30 UTC, March to October: `season.py` asks MLB whether there is a
+  regular season game today and the job stops if not (manual runs skip that check) →
+  run pipeline → copy edges to `outputs/` (header-only
   CSV when empty; header must match current `select_flagged_games` columns) →
   feedback loop (retrain every `RETRAIN_THRESHOLD` new games) → regenerate
   `docs/index.html` → commit as bot.
+- `v2_daily.yml` — 12:50 and 14:20 UTC, March to October, same season check: runs
+  `analysis/v2/live.py`, commits `v2_live/`. Library versions are fixed in
+  `v2_live/requirements.txt`; don't change them mid-season. The manual `rehearse_on`
+  input runs a chosen game day and pushes nothing.
 - `snapshot.yml` — pitcher snapshots Apr 30 / Jun 1 / Jul 31; `workflow_dispatch` to backfill.
 - `ci.yml` — pytest on push/PR.

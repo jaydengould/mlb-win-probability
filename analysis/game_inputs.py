@@ -41,16 +41,19 @@ def _cached(path, build, date_cols: list[str]) -> pd.DataFrame:
 
 # --- Games ---
 
-def download_games(season: int) -> pd.DataFrame:
+def fetch_schedule(season: int) -> dict:
+    return _get("schedule", {
+        "sportId": 1, "gameType": "R", "hydrate": "probablePitcher",
+        "startDate": f"{season}-03-01", "endDate": f"{season}-11-30",
+    })
+
+
+def finished_listings(schedule: dict) -> list[dict]:
     """One row per schedule listing of a finished game.
 
     A suspended game is listed twice, under its original date and its resumption
     date (v1's game files contain both). `official_date` is the original date.
     """
-    schedule = _get("schedule", {
-        "sportId": 1, "gameType": "R", "hydrate": "probablePitcher",
-        "startDate": f"{season}-03-01", "endDate": f"{season}-11-30",
-    })
     rows = []
     for day in schedule.get("dates", []):
         for g in day["games"]:
@@ -68,6 +71,11 @@ def download_games(season: int) -> pd.DataFrame:
                 "home_starter_id": home.get("probablePitcher", {}).get("id"),
                 "away_starter_id": away.get("probablePitcher", {}).get("id"),
             })
+    return rows
+
+
+def download_games(season: int) -> pd.DataFrame:
+    rows = finished_listings(fetch_schedule(season))
     if not rows:
         raise RuntimeError(f"MLB API returned no finished games for {season}")
     df = pd.DataFrame(rows)

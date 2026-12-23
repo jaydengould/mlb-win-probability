@@ -227,10 +227,11 @@ results for those seasons have no starting pitcher names. That is cause (d) abov
 
 ## Automation
 
-`.github/workflows/daily.yml` runs the full pipeline at **9:30 AM ET** daily on
-GitHub's hosted runners.
+`.github/workflows/daily.yml` runs the full pipeline at **9:30 AM ET** on days with
+a regular season game, on GitHub's hosted runners.
 
-- **Schedule:** `30 13 * * *` UTC
+- **Schedule:** `30 13 * 3-10 *` UTC. A first step asks MLB's schedule whether there is a
+  regular season game that day, and the job stops if not.
 - **Output:** commits `outputs/edges_YYYY-MM-DD.csv` back to the repo. Days with
   no flagged games still write a header-only file, so every run leaves a commit
   and the prediction history has no silent gaps.
